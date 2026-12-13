@@ -13,6 +13,20 @@ function isPublic(pathname: string) {
 }
 
 export async function updateSession(request: NextRequest) {
+  // If Supabase rejects an OAuth/e-mail redirect URL it falls back to the
+  // project's Site URL root, so the auth code lands on e.g. `/?code=…` where
+  // nothing exchanges it. Forward any stray code to the callback route.
+  const { pathname: path, searchParams } = request.nextUrl;
+  const strayCode = searchParams.get("code");
+  if (strayCode && !path.startsWith("/auth") && !path.startsWith("/api")) {
+    const url = request.nextUrl.clone();
+    url.pathname = "/auth/callback";
+    url.search = "";
+    url.searchParams.set("code", strayCode);
+    if (path !== "/") url.searchParams.set("redirect", path);
+    return NextResponse.redirect(url);
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   // Before the project is configured, don't gate anything.

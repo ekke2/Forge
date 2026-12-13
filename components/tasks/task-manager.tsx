@@ -73,7 +73,7 @@ export function TaskManager({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="flex items-center gap-2 text-2xs font-medium uppercase tracking-wide text-muted-foreground">
+        <h2 className="flex items-center gap-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
           Forge tasks in this project
           <DataOrigin origin="forge" />
         </h2>
@@ -94,16 +94,16 @@ export function TaskManager({
           description="Forge tasks are lightweight, app-native to-dos that live alongside GitHub issues."
         />
       ) : (
-        <div className="space-y-1.5">
+        <div className="list-surface shadow-xs">
           {tasks.map((t) => (
             <div
               key={t.id}
               id={t.id}
-              className="flex items-center gap-3 rounded-md border border-border px-3 py-2.5"
+              className="flex min-h-12 items-center gap-3 px-3 py-2 md:px-4"
             >
               <PriorityBadge priority={t.priority} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm text-foreground">{t.title}</p>
+                <p className="truncate text-[13.5px] font-medium text-foreground">{t.title}</p>
                 {t.description && (
                   <p className="truncate text-2xs text-muted-foreground">
                     {t.description}

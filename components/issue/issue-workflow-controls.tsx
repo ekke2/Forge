@@ -140,7 +140,7 @@ function Field({
 }) {
   return (
     <div>
-      <p className="mb-1 text-2xs font-medium uppercase tracking-wide text-muted-foreground">
+      <p className="mb-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
         {label}
       </p>
       {children}

@@ -54,27 +54,28 @@ export default async function MessagesPage({
   return (
     <>
       <PageHeader title="Messages" description="Lightweight project chat.">
-        <div className="flex gap-1">
+        <nav aria-label="Channels" className="-mb-2.5 flex gap-4">
           {MESSAGE_CHANNELS.map((ch) => (
             <Link
               key={ch}
               href={`/app/${slug}/messages?c=${ch}`}
+              aria-current={channel === ch ? "page" : undefined}
               className={cn(
-                "inline-flex items-center gap-1 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                "-mb-px inline-flex items-center gap-1 border-b-2 pb-2 pt-1 text-[13px] font-medium transition-colors",
                 channel === ch
-                  ? "bg-secondary text-foreground"
-                  : "text-muted-foreground hover:bg-hover",
+                  ? "border-clay-soft text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
               <Hash className="h-3 w-3" />
               {ch}
             </Link>
           ))}
-        </div>
+        </nav>
       </PageHeader>
 
       <PageBody className="flex max-w-3xl flex-col">
-        <div className="rounded-lg border border-border bg-card p-4">
+        <div className="rounded-lg border border-border bg-card p-4 shadow-xs md:p-5">
           <MessageThread
             projectId={project.id}
             projectSlug={slug}

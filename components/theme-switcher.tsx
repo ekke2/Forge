@@ -22,7 +22,7 @@ const ThemeSwitcher = () => {
   }, []);
 
   if (!mounted) {
-    return null;
+    return <span aria-hidden className="inline-block h-8 w-8" />;
   }
 
   const ICON_SIZE = 16;
@@ -30,7 +30,7 @@ const ThemeSwitcher = () => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size={"sm"}>
+        <Button variant="ghost" size="icon-sm" aria-label="Change theme">
           {theme === "light" ? (
             <Sun
               key="light"

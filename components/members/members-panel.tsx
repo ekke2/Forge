@@ -104,11 +104,11 @@ export function MembersPanel({
   return (
     <div className="space-y-6">
       {canManage && (
-        <div className="rounded-lg border border-border bg-card p-4">
+        <div className="rounded-lg border border-border bg-card p-5 shadow-xs">
           <h2 className="text-sm font-semibold text-foreground">Invite a teammate</h2>
           {atFreeLimit ? (
-            <div className="mt-2 flex items-start gap-3 rounded-md border border-primary/30 bg-primary/5 p-3">
-              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
+            <div className="mt-3 flex items-start gap-3 rounded-md border border-clay-soft/40 bg-clay/[0.05] p-3">
+              <Lock className="mt-0.5 h-4 w-4 shrink-0 text-clay" />
               <div className="text-xs">
                 <p className="font-medium text-foreground">
                   The Free plan is limited to one member.
@@ -128,7 +128,7 @@ export function MembersPanel({
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="teammate@company.com"
-                className="h-8 w-56 text-xs"
+                className="h-8 w-full text-xs sm:w-64"
               />
               <Select
                 value={role}
@@ -156,9 +156,9 @@ export function MembersPanel({
         </div>
       )}
 
-      <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+      <div className="list-surface shadow-xs">
         {members.map((m) => (
-          <div key={m.userId} className="flex items-center gap-3 px-4 py-3">
+          <div key={m.userId} className="flex items-center gap-3 px-3 py-3 md:px-4">
             <Avatar className="h-8 w-8">
               {m.avatarUrl && <AvatarImage src={m.avatarUrl} alt="" />}
               <AvatarFallback>{initials(m.name)}</AvatarFallback>
@@ -166,9 +166,9 @@ export function MembersPanel({
             <div className="min-w-0 flex-1">
               <p className="flex items-center gap-1.5 text-sm font-medium text-foreground">
                 {m.name}
-                {m.isOwner && <Crown className="h-3 w-3 text-warning" />}
+                {m.isOwner && <Crown className="h-3 w-3 text-clay" />}
               </p>
-              <p className="text-2xs text-muted-foreground">
+              <p className="font-mono text-[11px] text-muted-foreground">
                 {m.login ? `@${m.login} · ` : ""}
                 {m.role}
               </p>
@@ -225,7 +225,7 @@ export function MembersPanel({
           </div>
         ))}
       </div>
-      <p className="text-2xs text-muted-foreground">
+      <p className="font-mono text-[11px] text-muted-foreground">
         Contribution counts are drawn from synced GitHub activity for context —
         they are not a performance measure.
       </p>

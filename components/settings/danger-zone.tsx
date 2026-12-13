@@ -43,7 +43,7 @@ export function DangerZone({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-destructive/40 bg-card p-5">
+    <div className="space-y-3 rounded-lg border border-destructive/30 bg-destructive/[0.03] p-5 md:p-6">
       <div>
         <h2 className="text-sm font-semibold text-destructive">Danger zone</h2>
         <p className="text-xs text-muted-foreground">

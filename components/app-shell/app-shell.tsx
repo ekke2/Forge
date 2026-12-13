@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { usePathname, useRouter, useSelectedLayoutSegments } from "next/navigation";
-import { Menu } from "lucide-react";
+import { Menu, Search } from "lucide-react";
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -108,7 +108,7 @@ export function AppShell({
   return (
     <div className="flex h-svh overflow-hidden bg-background">
       {/* Desktop sidebar — fixed, scrolls independently */}
-      <aside className="hidden h-svh w-60 shrink-0 overflow-y-auto border-r border-sidebar-border bg-sidebar md:block">
+      <aside className="hidden h-svh w-[248px] shrink-0 overflow-y-auto border-r border-sidebar-border bg-sidebar md:block">
         <Sidebar
           projects={projects}
           activeProject={activeProject}
@@ -119,7 +119,7 @@ export function AppShell({
 
       {/* Mobile */}
       <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetContent side="left" className="w-64 bg-sidebar p-0">
+        <SheetContent side="left" className="w-[272px] border-sidebar-border bg-sidebar p-0">
           <SheetTitle className="sr-only">Navigation</SheetTitle>
           <Sidebar
             projects={projects}
@@ -134,7 +134,7 @@ export function AppShell({
       </Sheet>
 
       <div className="flex h-svh min-w-0 flex-1 flex-col overflow-hidden">
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border px-3 md:hidden">
+        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-border bg-sidebar px-2 md:hidden">
           <Button
             variant="ghost"
             size="icon-sm"
@@ -143,7 +143,24 @@ export function AppShell({
           >
             <Menu />
           </Button>
-          <Logo markClassName="h-4 w-4" className="[&_span]:text-sm" />
+          <Logo size="xs" />
+          {activeProject && (
+            <>
+              <span aria-hidden className="text-subtle">/</span>
+              <span className="truncate text-sm font-medium text-foreground">
+                {activeProject.name}
+              </span>
+            </>
+          )}
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            className="ml-auto"
+            onClick={() => setCmdOpen(true)}
+            aria-label="Search"
+          >
+            <Search />
+          </Button>
         </div>
         <main className="min-w-0 flex-1 overflow-y-auto">{children}</main>
       </div>

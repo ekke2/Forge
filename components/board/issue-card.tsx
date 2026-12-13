@@ -21,15 +21,17 @@ export function IssueCard({
   const inner = (
     <div
       className={cn(
-        "rounded-md border border-border bg-card p-2.5 text-left shadow-sm transition-colors",
-        dragging ? "opacity-40" : "hover:border-border hover:bg-hover",
+        "rounded-md border border-border bg-card p-3 text-left shadow-xs transition-[border-color,box-shadow]",
+        dragging
+          ? "opacity-40"
+          : "hover:border-border-strong hover:shadow-sm",
         issue.githubState === "closed" && "opacity-70",
         className,
       )}
     >
       <div className="flex items-center gap-1.5">
         <PriorityBadge priority={issue.priority} />
-        <span className="font-mono text-2xs text-muted-foreground">
+        <span className="font-mono text-[11px] text-muted-foreground">
           #{issue.number}
         </span>
         {issue.linkedPr && (
@@ -38,14 +40,14 @@ export function IssueCard({
             {issue.linkedPr.number}
           </span>
         )}
-        <span className="ml-auto text-2xs text-muted-foreground">
+        <span className="ml-auto font-mono text-[10.5px] text-subtle">
           <RelativeTime value={issue.updatedAt} />
         </span>
       </div>
-      <p className="mt-1.5 line-clamp-2 text-xs font-medium text-foreground">
+      <p className="mt-2 line-clamp-2 text-[13px] font-medium leading-snug text-foreground">
         {issue.title}
       </p>
-      <div className="mt-2 flex items-center gap-1.5">
+      <div className="mt-2.5 flex items-center gap-1.5">
         <div className="flex flex-wrap gap-1">
           {issue.labels.slice(0, 3).map((l) => (
             <LabelPill key={l.name} name={l.name} color={l.color} />

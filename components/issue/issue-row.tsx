@@ -17,13 +17,13 @@ export function IssueRow({
   return (
     <Link
       href={href}
-      className="flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-hover"
+      className="group flex min-h-11 items-center gap-3 px-3 py-2 transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-none md:px-4"
     >
       <PriorityBadge priority={issue.priority} />
-      <span className="w-14 shrink-0 font-mono text-2xs text-muted-foreground">
+      <span className="w-12 shrink-0 font-mono text-[11px] text-muted-foreground">
         #{issue.number}
       </span>
-      <span className="min-w-0 flex-1 truncate text-sm text-foreground">
+      <span className="min-w-0 flex-1 truncate text-[13.5px] font-medium text-foreground">
         {issue.title}
       </span>
       <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
@@ -49,7 +49,7 @@ export function IssueRow({
         reason={issue.stateReason}
         className="hidden xl:inline-flex"
       />
-      <span className="hidden w-20 shrink-0 text-right text-2xs text-muted-foreground md:block">
+      <span className="hidden w-16 shrink-0 text-right font-mono text-[11px] text-subtle md:block">
         <RelativeTime value={issue.updatedAt} />
       </span>
       <AssigneeAvatars people={issue.assignees} size={18} max={2} />

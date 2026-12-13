@@ -45,7 +45,7 @@ export function GeneralSettings({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-border bg-card p-5">
+    <div className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-xs md:p-6">
       <div>
         <h2 className="text-sm font-semibold text-foreground">General</h2>
         <p className="text-xs text-muted-foreground">

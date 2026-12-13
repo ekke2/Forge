@@ -116,7 +116,7 @@ async function ListView({ slug, sp }: { slug: string; sp: SP }) {
   }
 
   return (
-    <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+    <div className="list-surface shadow-xs">
       {issues.map((issue) => (
         <IssueRow
           key={issue.number}

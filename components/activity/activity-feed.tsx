@@ -18,12 +18,12 @@ import type { ActivityRow } from "@/lib/data/activity";
 
 const ICONS: Record<string, { icon: LucideIcon; tone: string }> = {
   "issue:opened": { icon: CircleDot, tone: "text-success" },
-  "issue:closed": { icon: CircleCheck, tone: "text-primary" },
-  "issue:created": { icon: Sparkles, tone: "text-primary" },
+  "issue:closed": { icon: CircleCheck, tone: "text-info" },
+  "issue:created": { icon: Sparkles, tone: "text-clay" },
   "pull_request:opened": { icon: GitPullRequest, tone: "text-success" },
-  "pull_request:merged": { icon: GitMerge, tone: "text-primary" },
+  "pull_request:merged": { icon: GitMerge, tone: "text-info" },
   "commit:pushed": { icon: GitCommitHorizontal, tone: "text-muted-foreground" },
-  "workflow:moved": { icon: ArrowRightLeft, tone: "text-warning" },
+  "workflow:moved": { icon: ArrowRightLeft, tone: "text-clay" },
 };
 
 function iconFor(row: ActivityRow) {
@@ -58,13 +58,20 @@ export function ActivityFeed({
   }
 
   return (
-    <ul className="space-y-1">
-      {items.map((row) => {
+    <ol className="relative">
+      {items.map((row, i) => {
         const { icon: Icon, tone } = iconFor(row);
         const internalHref = hrefFor(row, projectSlug);
+        const last = i === items.length - 1;
         const body = (
-          <div className="flex items-start gap-3 rounded-md px-2 py-2 transition-colors hover:bg-hover">
-            <div className="relative mt-0.5">
+          <div className="group relative flex items-start gap-3 rounded-md px-2 py-2.5 transition-colors hover:bg-hover">
+            {!last && (
+              <span
+                aria-hidden
+                className="absolute bottom-[-10px] left-[19px] top-[38px] w-px bg-border"
+              />
+            )}
+            <div className="relative mt-0.5 shrink-0">
               {row.actor_avatar_url ? (
                 <Avatar className="h-6 w-6">
                   <AvatarImage src={row.actor_avatar_url} alt="" />
@@ -73,30 +80,34 @@ export function ActivityFeed({
                   </AvatarFallback>
                 </Avatar>
               ) : (
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-muted">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-surface ring-1 ring-inset ring-border">
                   <Icon className={cn("h-3.5 w-3.5", tone)} />
+                </span>
+              )}
+              {row.actor_avatar_url && (
+                <span className="absolute -bottom-1 -right-1 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-card ring-1 ring-border">
+                  <Icon className={cn("h-2.5 w-2.5", tone)} />
                 </span>
               )}
             </div>
             <div className="min-w-0 flex-1">
-              <p className="text-sm text-foreground">
-                <span className="text-muted-foreground">{row.summary}</span>
+              <p className="text-sm leading-snug text-foreground">
+                {row.summary}
               </p>
-              <p className="mt-0.5 flex items-center gap-2 text-2xs text-muted-foreground">
+              <p className="mt-1 flex min-w-0 items-center gap-1.5 text-2xs text-muted-foreground">
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1",
-                    row.source === "forge" ? "text-primary" : "",
+                    "font-mono uppercase tracking-wide",
+                    row.source === "forge" ? "text-clay" : "",
                   )}
                 >
-                  <Icon className="h-3 w-3" />
                   {row.source === "forge" ? "Forge" : "GitHub"}
                 </span>
-                <span aria-hidden>·</span>
+                <span aria-hidden className="text-subtle">·</span>
                 <RelativeTime value={row.occurred_at} />
                 {row.title && (
                   <>
-                    <span aria-hidden>·</span>
+                    <span aria-hidden className="text-subtle">·</span>
                     <span className="truncate">{row.title}</span>
                   </>
                 )}
@@ -107,9 +118,16 @@ export function ActivityFeed({
         return (
           <li key={row.id}>
             {internalHref ? (
-              <Link href={internalHref}>{body}</Link>
+              <Link href={internalHref} className="block rounded-md">
+                {body}
+              </Link>
             ) : row.url ? (
-              <a href={row.url} target="_blank" rel="noreferrer">
+              <a
+                href={row.url}
+                target="_blank"
+                rel="noreferrer"
+                className="block rounded-md"
+              >
                 {body}
               </a>
             ) : (
@@ -118,7 +136,7 @@ export function ActivityFeed({
           </li>
         );
       })}
-    </ul>
+    </ol>
   );
 }
 

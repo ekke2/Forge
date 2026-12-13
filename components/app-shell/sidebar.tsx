@@ -31,26 +31,33 @@ export function Sidebar({
 
   return (
     <div className="flex h-full flex-col">
-      <div className="flex h-12 items-center px-3">
-        <Link href="/app" className="flex items-center">
-          <Logo markClassName="h-5 w-5" className="[&_span]:text-sm" />
+      <div className="flex h-14 items-center px-4">
+        <Link
+          href="/app"
+          className="-mx-1 flex items-center rounded-md px-1 py-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          aria-label="Forge home"
+        >
+          <Logo size="sm" />
         </Link>
       </div>
 
-      <div className="px-2">
+      <div className="px-2.5">
         <ProjectSwitcher projects={projects} activeProject={activeProject} />
       </div>
 
       <button
         onClick={onOpenCommand}
-        className="mx-2 mt-2 flex items-center gap-2 rounded-md border border-sidebar-border bg-background/50 px-2 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-hover"
+        className="mx-2.5 mt-2 flex h-8 items-center gap-2 rounded-md border border-sidebar-border bg-card/60 px-2.5 text-left text-[13px] text-muted-foreground shadow-xs transition-colors hover:border-border-strong hover:bg-card hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <Search className="h-3.5 w-3.5" />
-        <span className="flex-1">Search…</span>
+        <span className="flex-1">Search or jump to…</span>
         <span className="kbd">⌘K</span>
       </button>
 
-      <nav className="mt-3 flex-1 space-y-4 overflow-y-auto px-2 pb-4">
+      <nav
+        aria-label="Project"
+        className="mt-4 flex-1 space-y-5 overflow-y-auto px-2.5 pb-4"
+      >
         <NavSection
           items={WORKSPACE_NAV}
           activeSegment={activeSegment}
@@ -73,14 +80,14 @@ export function Sidebar({
       {activeProject && (
         <Link
           href="/app/new"
-          className="mx-2 mb-2 flex items-center gap-2 rounded-md px-2 py-1.5 text-xs text-muted-foreground hover:bg-hover hover:text-foreground"
+          className="mx-2.5 mb-2 flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
         >
-          <Plus className="h-3.5 w-3.5" />
+          <Plus className="h-4 w-4" />
           New project
         </Link>
       )}
 
-      <div className="border-t border-sidebar-border p-2">
+      <div className="border-t border-sidebar-border p-2.5">
         <UserMenu user={user} />
       </div>
     </div>
@@ -107,7 +114,7 @@ function NavSection({
   return (
     <div>
       {label && (
-        <p className="px-2 pb-1 text-2xs font-medium uppercase tracking-wide text-muted-foreground/70">
+        <p className="px-2 pb-1.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-subtle">
           {label}
         </p>
       )}
@@ -119,17 +126,25 @@ function NavSection({
             <li key={item.key}>
               <Link
                 href={`/app/${project.slug}/${item.segment}`}
+                aria-current={active ? "page" : undefined}
                 className={cn(
-                  "group flex items-center gap-2.5 rounded-md px-2 py-1.5 text-sm transition-colors",
+                  "group relative flex h-8 items-center gap-2.5 rounded-md px-2 text-[13.5px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring",
                   active
-                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground"
+                    ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground shadow-xs ring-1 ring-inset ring-sidebar-border"
                     : "text-sidebar-foreground hover:bg-hover hover:text-foreground",
                 )}
               >
-                <Icon className="h-4 w-4 shrink-0" />
-                <span className="flex-1">{item.label}</span>
+                <Icon
+                  className={cn(
+                    "h-4 w-4 shrink-0 transition-colors",
+                    active
+                      ? "text-clay"
+                      : "text-subtle group-hover:text-muted-foreground",
+                  )}
+                />
+                <span className="flex-1 truncate">{item.label}</span>
                 {item.shortcut && (
-                  <span className="hidden font-mono text-2xs text-muted-foreground/50 group-hover:inline">
+                  <span className="hidden font-mono text-[10px] tracking-wide text-subtle group-hover:inline">
                     {item.shortcut}
                   </span>
                 )}

@@ -88,7 +88,7 @@ export function KanbanBoard({
       onDragStart={onDragStart}
       onDragEnd={onDragEnd}
     >
-      <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="-mx-4 grid snap-x snap-mandatory auto-cols-[minmax(260px,82vw)] grid-flow-col gap-3 overflow-x-auto px-4 pb-2 md:mx-0 md:auto-cols-auto md:grid-flow-row md:grid-cols-2 md:overflow-visible md:px-0 md:pb-0 xl:grid-cols-4">
         {WORKFLOW_STATUSES.map((col) => (
           <Column
             key={col.id}
@@ -132,14 +132,16 @@ function Column({
     <div
       ref={setNodeRef}
       className={cn(
-        "flex flex-col rounded-lg border border-border bg-muted/30 p-2 transition-colors",
-        isOver && "border-primary/50 bg-selected",
+        "flex min-h-[200px] snap-start flex-col rounded-lg border border-border bg-surface/50 p-2 transition-colors",
+        isOver && "border-clay-soft/60 bg-selected",
       )}
     >
-      <div className="flex items-center gap-2 px-1 pb-2 text-2xs font-medium uppercase tracking-wide text-muted-foreground">
-        <span className={cn("h-1.5 w-1.5 rounded-full", dot)} />
+      <div className="flex items-center gap-2 px-1.5 pb-2.5 pt-1 text-[13px] font-medium text-foreground">
+        <span className={cn("h-2 w-2 rounded-full", dot)} />
         {label}
-        <span className="ml-auto text-muted-foreground/60">{issues.length}</span>
+        <span className="ml-auto rounded bg-card px-1.5 font-mono text-[11px] tabular-nums text-muted-foreground ring-1 ring-inset ring-border">
+          {issues.length}
+        </span>
       </div>
       <div className="flex-1 space-y-2">
         {issues.map((issue) =>
@@ -159,7 +161,7 @@ function Column({
           ),
         )}
         {issues.length === 0 && (
-          <p className="px-1 py-6 text-center text-2xs text-muted-foreground/60">
+          <p className="rounded-md border border-dashed border-border-strong/60 px-1 py-6 text-center text-2xs text-subtle">
             Nothing here
           </p>
         )}
@@ -186,7 +188,10 @@ function DraggableCard({
       {isDragging ? (
         <IssueCard issue={issue} dragging />
       ) : (
-        <Link href={`/app/${slug}/issues/${issue.number}`} className="block">
+        <Link
+          href={`/app/${slug}/issues/${issue.number}`}
+          className="block rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
           <IssueCard issue={issue} />
         </Link>
       )}

@@ -48,7 +48,7 @@ export default async function SettingsPage({
         />
 
         {/* Repository & sync */}
-        <div className="space-y-4 rounded-lg border border-border bg-card p-5">
+        <div className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-xs md:p-6">
           <div className="flex items-center justify-between">
             <div>
               <h2 className="text-sm font-semibold text-foreground">
@@ -102,10 +102,10 @@ export default async function SettingsPage({
 
           {runsRes.data && runsRes.data.length > 0 && (
             <div>
-              <p className="mb-1.5 text-2xs font-medium uppercase tracking-wide text-muted-foreground">
+              <p className="mb-1.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
                 Recent sync runs
               </p>
-              <ul className="divide-y divide-border rounded-md border border-border text-xs">
+              <ul className="divide-y divide-border overflow-hidden rounded-md border border-border bg-background/40 text-xs">
                 {runsRes.data.map((run) => (
                   <li
                     key={run.id}
@@ -178,7 +178,7 @@ function Row({
   value: React.ReactNode;
 }) {
   return (
-    <div className="flex items-center gap-2 rounded-md border border-border px-3 py-2">
+    <div className="flex items-center gap-2 rounded-md border border-border bg-background/40 px-3 py-2">
       <Icon className="h-3.5 w-3.5 text-muted-foreground" />
       <span className="text-muted-foreground">{label}</span>
       <span className="ml-auto font-mono text-foreground">{value}</span>

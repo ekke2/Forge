@@ -14,8 +14,8 @@ interface StatusMeta {
 }
 
 export const WORKFLOW_STATUSES: StatusMeta[] = [
-  { id: "todo", label: "Todo", tone: "text-muted-foreground", dot: "bg-muted-foreground/60" },
-  { id: "in_progress", label: "In Progress", tone: "text-primary", dot: "bg-primary" },
+  { id: "todo", label: "Todo", tone: "text-muted-foreground", dot: "bg-subtle" },
+  { id: "in_progress", label: "In Progress", tone: "text-clay", dot: "bg-clay-soft" },
   { id: "in_review", label: "In Review", tone: "text-warning", dot: "bg-warning" },
   { id: "done", label: "Done", tone: "text-success", dot: "bg-success" },
 ];
@@ -37,7 +37,7 @@ interface PriorityMeta {
 export const PRIORITIES: PriorityMeta[] = [
   { id: "none", label: "No priority", rank: 0, tone: "text-muted-foreground" },
   { id: "low", label: "Low", rank: 1, tone: "text-muted-foreground" },
-  { id: "medium", label: "Medium", rank: 2, tone: "text-primary" },
+  { id: "medium", label: "Medium", rank: 2, tone: "text-info" },
   { id: "high", label: "High", rank: 3, tone: "text-warning" },
   { id: "urgent", label: "Urgent", rank: 4, tone: "text-destructive" },
 ];
@@ -66,7 +66,7 @@ export function prStatusLabel(pr: {
   state: PrState;
   draft: boolean;
 }): { label: string; tone: string } {
-  if (pr.state === "merged") return { label: "Merged", tone: "text-primary" };
+  if (pr.state === "merged") return { label: "Merged", tone: "text-info" };
   if (pr.state === "closed") return { label: "Closed", tone: "text-destructive" };
   if (pr.draft) return { label: "Draft", tone: "text-muted-foreground" };
   return { label: "Open", tone: "text-success" };

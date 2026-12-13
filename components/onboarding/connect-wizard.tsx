@@ -96,9 +96,9 @@ export function ConnectWizard({
   }
 
   return (
-    <div className="mx-auto w-full max-w-lg">
-      <div className="mb-8 flex items-center justify-between">
-        <Logo markClassName="h-6 w-6" className="[&_span]:text-base" />
+    <div className="mx-auto w-full max-w-xl">
+      <div className="mb-10 flex items-center justify-between">
+        <Logo size="md" />
         {allowCancel && (
           <Button variant="ghost" size="sm" onClick={() => router.push("/app")}>
             Cancel
@@ -106,12 +106,22 @@ export function ConnectWizard({
         )}
       </div>
 
-      <Steps phase={phase} />
+      <p className="eyebrow">{allowCancel ? "New project" : "Set up your workspace"}</p>
+      <h1 className="mt-3 font-display text-4xl leading-[1.05] text-foreground md:text-[44px]">
+        Connect a repository
+      </h1>
+      <p className="mt-2 text-sm text-muted-foreground">
+        Three short steps. GitHub stays the source of truth throughout.
+      </p>
 
-      <div className="mt-6 rounded-lg border border-border bg-card p-6">
+      <div className="mt-8">
+        <Steps phase={phase} />
+      </div>
+
+      <div className="mt-4 rounded-xl border border-border bg-card p-6 shadow-sm md:p-8">
         {phase === "connect" && (
           <div className="text-center">
-            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg border border-border">
+            <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl border border-border bg-background shadow-xs">
               <Github className="h-6 w-6" />
             </div>
             <h2 className="mt-4 text-base font-semibold text-foreground">
@@ -134,15 +144,16 @@ export function ConnectWizard({
             </p>
             {!githubLogin && (
               <div className="mt-4 text-left">
-                <label className="text-xs font-medium text-muted-foreground">
+                <label htmlFor="gh-handle" className="text-xs font-medium text-foreground">
                   Your GitHub username{" "}
-                  <span className="text-muted-foreground/60">(optional)</span>
+                  <span className="font-normal text-subtle">(optional)</span>
                 </label>
                 <Input
                   value={handle}
                   onChange={(e) => setHandle(e.target.value)}
+                  id="gh-handle"
                   placeholder="octocat"
-                  className="mt-1"
+                  className="mt-1.5"
                 />
                 <p className="mt-1 text-2xs text-muted-foreground">
                   Used so &ldquo;assigned to me&rdquo;, workload and contribution
@@ -151,7 +162,8 @@ export function ConnectWizard({
               </div>
             )}
             <Button
-              className="mt-5 w-full"
+              size="lg"
+              className="mt-6 w-full"
               onClick={loadRepos}
               disabled={loadingRepos}
             >
@@ -173,7 +185,7 @@ export function ConnectWizard({
               </h2>
               <button
                 onClick={loadRepos}
-                className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+                className="inline-flex items-center gap-1 rounded px-1.5 py-1 text-xs text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
               >
                 <RefreshCw className="h-3 w-3" /> Refresh
               </button>
@@ -182,7 +194,7 @@ export function ConnectWizard({
               Choose the repository you want Forge to organise.
             </p>
 
-            <div className="mt-4 max-h-72 space-y-1.5 overflow-y-auto pr-1">
+            <div className="-mx-1 mt-4 max-h-80 space-y-1.5 overflow-y-auto px-1 py-1">
               {repos.map((repo) => (
                 <button
                   key={repo.github_id}
@@ -191,10 +203,10 @@ export function ConnectWizard({
                     setName(repo.name);
                   }}
                   className={cn(
-                    "flex w-full items-start gap-3 rounded-md border p-3 text-left transition-colors",
+                    "flex w-full items-start gap-3 rounded-lg border p-3 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
                     selected?.github_id === repo.github_id
-                      ? "border-primary bg-selected"
-                      : "border-border hover:bg-hover",
+                      ? "border-clay-soft/60 bg-selected"
+                      : "border-border bg-background/40 hover:border-border-strong hover:bg-hover",
                   )}
                 >
                   <GitBranch className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
@@ -210,13 +222,13 @@ export function ConnectWizard({
                         {repo.description}
                       </span>
                     )}
-                    <span className="mt-1 block text-2xs text-muted-foreground/70">
+                    <span className="mt-1 block font-mono text-[10.5px] text-subtle">
                       {repo.language ? `${repo.language} · ` : ""}updated{" "}
                       {relativeTime(repo.updated_at)}
                     </span>
                   </span>
                   {selected?.github_id === repo.github_id && (
-                    <Check className="h-4 w-4 shrink-0 text-primary" />
+                    <Check className="h-4 w-4 shrink-0 text-clay" />
                   )}
                 </button>
               ))}
@@ -224,15 +236,19 @@ export function ConnectWizard({
 
             {selected && (
               <div className="mt-4 space-y-2 border-t border-border pt-4">
-                <label className="text-xs font-medium text-muted-foreground">
+                <label
+                  htmlFor="project-name"
+                  className="text-xs font-medium text-foreground"
+                >
                   Project name
                 </label>
                 <Input
+                  id="project-name"
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder={selected.name}
                 />
-                <Button className="mt-2 w-full" onClick={create}>
+                <Button size="lg" className="mt-2 w-full" onClick={create}>
                   Create workspace
                   <ArrowRight />
                 </Button>
@@ -243,7 +259,7 @@ export function ConnectWizard({
 
         {phase === "creating" && (
           <div className="py-6 text-center">
-            <Loader2 className="mx-auto h-6 w-6 animate-spin text-primary" />
+            <Loader2 className="mx-auto h-6 w-6 animate-spin text-clay" />
             <h2 className="mt-4 text-sm font-semibold text-foreground">
               Synchronising {selected?.full_name}
             </h2>
@@ -288,30 +304,32 @@ function Steps({ phase }: { phase: Phase }) {
           ? 1
           : 2;
   return (
-    <ol className="flex items-center gap-2 text-xs">
+    <ol className="flex flex-wrap items-center gap-2 text-xs">
       {items.map((it, i) => (
         <li key={it.key} className="flex items-center gap-2">
           <span
             className={cn(
-              "flex h-5 w-5 items-center justify-center rounded-full border font-mono text-2xs",
+              "flex h-5 w-5 items-center justify-center rounded-md border font-mono text-[10.5px]",
               i < activeIndex
-                ? "border-primary bg-primary text-primary-foreground"
+                ? "border-success/30 bg-success/10 text-success"
                 : i === activeIndex
-                  ? "border-primary text-primary"
-                  : "border-border text-muted-foreground",
+                  ? "border-clay-soft bg-clay-soft text-clay-foreground"
+                  : "border-border bg-card text-muted-foreground",
             )}
           >
             {i < activeIndex ? <Check className="h-3 w-3" /> : i + 1}
           </span>
           <span
             className={cn(
-              i <= activeIndex ? "text-foreground" : "text-muted-foreground",
+              i === activeIndex
+                ? "font-medium text-foreground"
+                : "text-muted-foreground",
             )}
           >
             {it.label}
           </span>
           {i < items.length - 1 && (
-            <span className="mx-1 h-px w-6 bg-border" />
+            <span aria-hidden className="mx-1 h-px w-6 bg-border-strong" />
           )}
         </li>
       ))}

@@ -82,10 +82,10 @@ export default async function TasksPage({
 
         {grouped.done.length > 0 && (
           <details className="group">
-            <summary className="cursor-pointer text-2xs font-medium uppercase tracking-wide text-muted-foreground hover:text-foreground">
+            <summary className="cursor-pointer font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted-foreground hover:text-foreground">
               Recently done ({grouped.done.length})
             </summary>
-            <div className="mt-2 space-y-1.5 opacity-70">
+            <div className="list-surface mt-3 opacity-75">
               {grouped.done.slice(0, 10).map((item) => (
                 <QueueItemRow key={item.id} item={item} />
               ))}
@@ -120,14 +120,15 @@ function Group({
   if (items.length === 0) return null;
   return (
     <section>
-      <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold text-foreground">
-        <Icon className="h-4 w-4 text-muted-foreground" />
+      <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
+        <Icon className="h-4 w-4 text-clay" />
         {title}
-        <span className="text-2xs font-normal text-muted-foreground">
-          {hint} · {items.length}
+        <span className="rounded bg-card px-1.5 font-mono text-[11px] font-normal tabular-nums text-muted-foreground ring-1 ring-inset ring-border">
+          {items.length}
         </span>
+        <span className="text-xs font-normal text-subtle">{hint}</span>
       </h2>
-      <div className="space-y-1.5">
+      <div className="list-surface shadow-xs">
         {items.map((item) => (
           <QueueItemRow key={item.id} item={item} />
         ))}

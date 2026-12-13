@@ -25,7 +25,7 @@ export function DiffViewer({ files }: { files: GitHubDiffFile[] }) {
 
   if (files.length === 0) {
     return (
-      <p className="rounded-md border border-dashed border-border px-3 py-6 text-center text-xs text-muted-foreground">
+      <p className="rounded-lg border border-dashed border-border-strong/70 px-3 py-6 text-center text-xs text-muted-foreground">
         No file changes to display.
       </p>
     );
@@ -35,7 +35,7 @@ export function DiffViewer({ files }: { files: GitHubDiffFile[] }) {
     <div className="grid gap-4 lg:grid-cols-[220px_1fr]">
       {/* File tree */}
       <aside className="lg:sticky lg:top-16 lg:self-start">
-        <p className="mb-2 flex items-center justify-between text-2xs font-medium uppercase tracking-wide text-muted-foreground">
+        <p className="mb-2 flex items-center justify-between font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
           <span>{files.length} files</span>
           <span>
             <span className="text-success">+{totals.add}</span>{" "}
@@ -53,9 +53,9 @@ export function DiffViewer({ files }: { files: GitHubDiffFile[] }) {
                     ?.scrollIntoView({ behavior: "smooth", block: "start" });
                 }}
                 className={cn(
-                  "flex w-full items-center gap-1.5 rounded px-1.5 py-1 text-left font-mono text-2xs",
+                  "flex w-full items-center gap-1.5 rounded-[4px] px-1.5 py-1 text-left font-mono text-[11px] transition-colors",
                   active === i
-                    ? "bg-selected text-foreground"
+                    ? "bg-card text-foreground shadow-xs ring-1 ring-inset ring-border"
                     : "text-muted-foreground hover:bg-hover",
                 )}
               >
@@ -73,13 +73,14 @@ export function DiffViewer({ files }: { files: GitHubDiffFile[] }) {
           <div
             key={f.filename}
             id={`diff-${i}`}
-            className="overflow-hidden rounded-lg border border-border"
+            className="scroll-mt-16 overflow-hidden rounded-lg border border-border bg-card shadow-xs"
           >
             <button
               onClick={() =>
                 setCollapsed((c) => ({ ...c, [i]: !c[i] }))
               }
-              className="flex w-full items-center gap-2 border-b border-border bg-muted/40 px-3 py-2 text-left"
+              aria-expanded={!collapsed[i]}
+              className="flex w-full items-center gap-2 border-b border-border bg-surface/60 px-3 py-2 text-left transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
             >
               <ChevronRight
                 className={cn(
@@ -97,20 +98,20 @@ export function DiffViewer({ files }: { files: GitHubDiffFile[] }) {
               </span>
             </button>
             {!collapsed[i] && (
-              <pre className="overflow-x-auto bg-card font-mono text-xs leading-relaxed">
+              <pre className="overflow-x-auto bg-card py-1 font-mono text-[12px] leading-[1.65]">
                 <code>
                   {f.patch.split("\n").map((line, li) => (
                     <div
                       key={li}
                       className={cn(
-                        "px-3",
+                        "border-l-2 border-transparent px-3",
                         line.startsWith("+") &&
                           !line.startsWith("+++") &&
-                          "bg-success/10 text-success",
+                          "border-success/60 bg-success/10 text-foreground",
                         line.startsWith("-") &&
                           !line.startsWith("---") &&
-                          "bg-destructive/10 text-destructive",
-                        line.startsWith("@@") && "bg-primary/10 text-primary",
+                          "border-destructive/60 bg-destructive/10 text-foreground",
+                        line.startsWith("@@") && "bg-info/10 text-info",
                         !/^[+\-@]/.test(line) && "text-muted-foreground",
                       )}
                     >

@@ -1,17 +1,28 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, JetBrains_Mono } from "next/font/google";
+import { Geist, Geist_Mono, Instrument_Serif } from "next/font/google";
 import "./globals.css";
 import { Providers } from "@/components/providers";
 
-const inter = Inter({
+// Workshop type system (see DESIGN.md): Geist for the interface, Geist Mono
+// for identifiers and code, Instrument Serif for a handful of display
+// headlines on the marketing and auth surfaces only.
+const geist = Geist({
   variable: "--font-sans",
   display: "swap",
   subsets: ["latin"],
 });
 
-const jetbrainsMono = JetBrains_Mono({
+const geistMono = Geist_Mono({
   variable: "--font-mono",
   display: "swap",
+  subsets: ["latin"],
+});
+
+const instrumentSerif = Instrument_Serif({
+  variable: "--font-display",
+  display: "swap",
+  weight: "400",
+  style: ["normal", "italic"],
   subsets: ["latin"],
 });
 
@@ -55,8 +66,8 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#F8FAFC" },
-    { media: "(prefers-color-scheme: dark)", color: "#0F172A" },
+    { media: "(prefers-color-scheme: light)", color: "#F4F1E9" },
+    { media: "(prefers-color-scheme: dark)", color: "#181A17" },
   ],
 };
 
@@ -65,7 +76,7 @@ export default function RootLayout({
 }: Readonly<{ children: React.ReactNode }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${inter.variable} ${jetbrainsMono.variable} font-sans`}>
+      <body className={`${geist.variable} ${geistMono.variable} ${instrumentSerif.variable} font-sans`}>
         <Providers>{children}</Providers>
       </body>
     </html>

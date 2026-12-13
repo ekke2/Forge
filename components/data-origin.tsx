@@ -23,10 +23,10 @@ export function DataOrigin({
       <TooltipTrigger asChild>
         <span
           className={cn(
-            "inline-flex items-center gap-1 rounded border px-1 py-0.5 text-2xs font-medium",
+            "inline-flex items-center gap-1 rounded-[4px] border px-1.5 py-0.5 text-[10.5px] font-medium",
             origin === "github"
-              ? "border-border text-muted-foreground"
-              : "border-primary/30 text-primary",
+              ? "border-border bg-card text-muted-foreground"
+              : "border-clay-soft/40 bg-clay/[0.05] text-clay",
             className,
           )}
         >

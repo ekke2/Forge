@@ -10,10 +10,10 @@ export default async function AuthErrorPage({
   const { error } = await searchParams;
   return (
     <AuthShell title="Something went wrong" subtitle="We couldn't complete that.">
-      <p className="rounded-md border border-destructive/30 bg-destructive/10 p-3 text-sm text-destructive">
+      <p role="alert" className="rounded-md border border-destructive/25 bg-destructive/[0.06] px-3 py-2.5 text-sm text-destructive">
         {error ? decodeURIComponent(error) : "An unspecified error occurred."}
       </p>
-      <Button asChild variant="outline" className="mt-4 w-full">
+      <Button asChild variant="outline" size="lg" className="mt-6 w-full">
         <Link href="/auth/login">Back to sign in</Link>
       </Button>
     </AuthShell>

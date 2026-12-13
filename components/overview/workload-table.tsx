@@ -19,11 +19,11 @@ export function WorkloadTable({ entries }: { entries: WorkloadEntry[] }) {
   const max = Math.max(...withWork.map((e) => e.openIssues), 1);
 
   return (
-    <div className="space-y-2">
+    <div className="list-surface shadow-xs">
       {withWork.map((e) => (
         <div
           key={e.login || e.name}
-          className="flex items-center gap-3 rounded-md border border-border px-3 py-2"
+          className="flex items-center gap-3 px-3.5 py-2.5"
         >
           <Avatar className="h-6 w-6">
             {e.avatarUrl && <AvatarImage src={e.avatarUrl} alt="" />}
@@ -31,14 +31,14 @@ export function WorkloadTable({ entries }: { entries: WorkloadEntry[] }) {
           </Avatar>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm text-foreground">{e.name}</p>
-            <div className="mt-1 h-1 w-full overflow-hidden rounded-full bg-muted">
+            <div className="mt-1.5 h-1 w-full overflow-hidden rounded-full bg-surface">
               <div
-                className={cn("h-full rounded-full bg-primary")}
+                className={cn("h-full rounded-full bg-clay-soft")}
                 style={{ width: `${(e.openIssues / max) * 100}%` }}
               />
             </div>
           </div>
-          <div className="shrink-0 text-right text-2xs text-muted-foreground">
+          <div className="shrink-0 text-right text-2xs leading-relaxed text-muted-foreground">
             <span className="tabular-nums">{e.openIssues}</span> open
             {e.reviewRequests > 0 && (
               <>

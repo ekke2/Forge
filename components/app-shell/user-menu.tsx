@@ -31,17 +31,17 @@ export function UserMenu({ user }: { user: ShellUser }) {
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md px-1.5 py-1.5 text-left outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring">
-        <Avatar className="h-6 w-6">
+      <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-md px-1.5 py-1.5 text-left outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover">
+        <Avatar className="h-7 w-7">
           {user.avatarUrl && <AvatarImage src={user.avatarUrl} alt="" />}
           <AvatarFallback>{initials(user.name)}</AvatarFallback>
         </Avatar>
         <span className="min-w-0 flex-1">
-          <span className="block truncate text-sm font-medium text-foreground">
+          <span className="block truncate text-[13px] font-medium leading-tight text-foreground">
             {user.name}
           </span>
           {user.login && (
-            <span className="block truncate font-mono text-2xs text-muted-foreground">
+            <span className="mt-0.5 block truncate font-mono text-[10.5px] leading-tight text-muted-foreground">
               @{user.login}
             </span>
           )}
@@ -55,7 +55,7 @@ export function UserMenu({ user }: { user: ShellUser }) {
           </span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
-        <DropdownMenuLabel className="text-2xs font-medium uppercase tracking-wide text-muted-foreground">
+        <DropdownMenuLabel className="pb-1 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-subtle">
           Theme
         </DropdownMenuLabel>
         <DropdownMenuRadioGroup

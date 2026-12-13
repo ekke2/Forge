@@ -141,7 +141,7 @@ const ContextMenuLabel = React.forwardRef<
   <ContextMenuPrimitive.Label
     ref={ref}
     className={cn(
-      "px-2 py-1.5 text-2xs font-medium uppercase tracking-wide text-muted-foreground",
+      "px-2 py-1.5 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted-foreground",
       inset && "pl-8",
       className,
     )}

@@ -1,16 +1,24 @@
 import { cn } from "@/lib/utils";
 
 interface ForgeMarkProps extends React.SVGProps<SVGSVGElement> {
-  /** Render the emerald spark chip. Defaults to true. */
+  /** Render the spark — the "." of "F.". Defaults to true. */
   spark?: boolean;
+  /** Class for the spark path. Defaults to the current text colour. */
+  sparkClassName?: string;
 }
 
 /**
  * The Forge mark: a geometric "F" struck from a bar of metal, with a spark
- * flying off. Drawn in `currentColor` so it adapts to any surface / theme;
- * the spark keeps a fixed emerald so the brand reads consistently.
+ * flying off — read together as "F.". The original paths are kept intact;
+ * only the colouring is themed. Drawn in `currentColor` so it adapts to any
+ * surface.
  */
-export function ForgeMark({ spark = true, className, ...props }: ForgeMarkProps) {
+export function ForgeMark({
+  spark = true,
+  sparkClassName,
+  className,
+  ...props
+}: ForgeMarkProps) {
   return (
     <svg
       viewBox="0 0 32 32"
@@ -27,31 +35,84 @@ export function ForgeMark({ spark = true, className, ...props }: ForgeMarkProps)
       {spark && (
         <path
           d="M23.5 18.5L27 22L23.5 25.5L20 22L23.5 18.5Z"
-          className="fill-success"
+          fill="currentColor"
+          className={sparkClassName}
         />
       )}
     </svg>
   );
 }
 
-interface LogoProps {
+const CHIP_SIZES = {
+  xs: "h-5 w-5 rounded-[5px] [&_svg]:h-[15px] [&_svg]:w-[15px]",
+  sm: "h-6 w-6 rounded-[6px] [&_svg]:h-[18px] [&_svg]:w-[18px]",
+  md: "h-7 w-7 rounded-[7px] [&_svg]:h-[21px] [&_svg]:w-[21px]",
+  lg: "h-10 w-10 rounded-[10px] [&_svg]:h-[30px] [&_svg]:w-[30px]",
+} as const;
+
+export type ForgeChipSize = keyof typeof CHIP_SIZES;
+
+/**
+ * Brand signature chip: the F. mark centred in a compact, subtly rounded
+ * clay square. The F is warm ivory; the spark is struck in graphite so the
+ * "F." still reads as two parts, like the original two-tone mark.
+ */
+export function ForgeChip({
+  size = "sm",
+  className,
+}: {
+  size?: ForgeChipSize;
   className?: string;
-  markClassName?: string;
-  withWordmark?: boolean;
-  spark?: boolean;
+}) {
+  return (
+    <span
+      className={cn(
+        "relative inline-flex shrink-0 items-center justify-center bg-clay-soft text-[#F7F3EA] shadow-[inset_0_1px_0_rgba(255,255,255,0.18),inset_0_-1px_0_rgba(0,0,0,0.14)]",
+        CHIP_SIZES[size],
+        className,
+      )}
+    >
+      <ForgeMark sparkClassName="text-[#2B2F2B]" />
+    </span>
+  );
 }
 
+const WORDMARK_SIZES: Record<ForgeChipSize, string> = {
+  xs: "text-[13px]",
+  sm: "text-[15px]",
+  md: "text-[17px]",
+  lg: "text-[22px]",
+};
+
+/** Brand signature: chip + "Forge" wordmark, optically aligned. */
 export function Logo({
   className,
-  markClassName,
+  size = "sm",
   withWordmark = true,
-  spark = true,
-}: LogoProps) {
+  wordmarkClassName,
+}: {
+  className?: string;
+  size?: ForgeChipSize;
+  withWordmark?: boolean;
+  wordmarkClassName?: string;
+}) {
   return (
-    <span className={cn("inline-flex items-center gap-2", className)}>
-      <ForgeMark spark={spark} className={cn("h-5 w-5", markClassName)} />
+    <span
+      className={cn(
+        "inline-flex items-center",
+        size === "lg" ? "gap-2.5" : "gap-2",
+        className,
+      )}
+    >
+      <ForgeChip size={size} />
       {withWordmark && (
-        <span className="text-[15px] font-semibold tracking-tight text-foreground">
+        <span
+          className={cn(
+            "font-semibold leading-none tracking-[-0.025em] text-foreground",
+            WORDMARK_SIZES[size],
+            wordmarkClassName,
+          )}
+        >
           Forge
         </span>
       )}

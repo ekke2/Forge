@@ -76,7 +76,7 @@ export function CreateIssueForm({
 
   return (
     <form onSubmit={submit} className="space-y-5">
-      <div className="rounded-md border border-border bg-muted/40 px-3 py-2 text-2xs text-muted-foreground">
+      <div className="rounded-md border border-border bg-surface/60 px-3 py-2 text-xs text-muted-foreground">
         <span className="inline-flex items-center gap-1 font-medium text-foreground">
           <Github className="h-3 w-3" /> {repoFullName}
         </span>
@@ -120,7 +120,7 @@ export function CreateIssueForm({
                 className={cn(
                   "rounded-full ring-offset-background transition",
                   pickedLabels.includes(l.name)
-                    ? "ring-2 ring-primary ring-offset-1"
+                    ? "ring-2 ring-clay-soft ring-offset-1"
                     : "opacity-70 hover:opacity-100",
                 )}
               >
@@ -145,7 +145,7 @@ export function CreateIssueForm({
                 className={cn(
                   "rounded-full border px-2 py-0.5 font-mono text-2xs transition",
                   pickedAssignees.includes(a)
-                    ? "border-primary bg-selected text-primary"
+                    ? "border-clay-soft/60 bg-selected text-clay"
                     : "border-border text-muted-foreground hover:bg-hover",
                 )}
               >
@@ -193,7 +193,14 @@ export function CreateIssueForm({
         change anything on GitHub.
       </p>
 
-      {error && <p className="text-sm text-destructive">{error}</p>}
+      {error && (
+        <p
+          role="alert"
+          className="rounded-md border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-[13px] text-destructive"
+        >
+          {error}
+        </p>
+      )}
 
       <div className="flex items-center gap-2">
         <Button type="submit" disabled={submitting}>

@@ -45,7 +45,7 @@ export function AssigneeAvatars({
       ))}
       {extra > 0 && (
         <span
-          className="flex items-center justify-center rounded-full border border-border bg-muted text-2xs text-muted-foreground ring-2 ring-background"
+          className="flex items-center justify-center rounded-full border border-border bg-surface font-mono text-[10px] text-muted-foreground ring-2 ring-background"
           style={{ height: size, width: size }}
         >
           +{extra}

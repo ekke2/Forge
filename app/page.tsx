@@ -1,67 +1,34 @@
 import Link from "next/link";
-import {
-  ArrowRight,
-  GitBranch,
-  GitPullRequest,
-  CircleDot,
-  Command,
-  Activity,
-  ShieldCheck,
-} from "lucide-react";
-import { Logo } from "@/components/brand/logo";
+import { ArrowRight, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ThemeSwitcher } from "@/components/theme-switcher";
+import { SiteFooter, SiteHeader } from "@/components/marketing/site-chrome";
 import { MarketingIssuePreview } from "@/components/marketing/issue-preview";
 
 export default function LandingPage() {
   return (
     <div className="min-h-svh bg-background">
-      <header className="sticky top-0 z-30 border-b border-border/60 bg-background/80 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-5">
-          <Logo />
-          <nav className="hidden items-center gap-6 text-sm text-muted-foreground md:flex">
-            <a href="#features" className="hover:text-foreground">
-              Features
-            </a>
-            <a href="#how" className="hover:text-foreground">
-              How it works
-            </a>
-            <Link href="/pricing" className="hover:text-foreground">
-              Pricing
-            </Link>
-          </nav>
-          <div className="flex items-center gap-2">
-            <ThemeSwitcher />
-            <Button asChild variant="ghost" size="sm">
-              <Link href="/auth/login">Sign in</Link>
-            </Button>
-            <Button asChild size="sm">
-              <Link href="/auth/sign-up">Get started</Link>
-            </Button>
-          </div>
-        </div>
-      </header>
+      <SiteHeader />
 
       <main>
         {/* Hero */}
         <section className="relative overflow-hidden">
-          <div className="pointer-events-none absolute inset-0 forge-grid opacity-60" />
-          <div className="relative mx-auto max-w-6xl px-5 pb-20 pt-20 md:pt-28">
-            <div className="mx-auto max-w-3xl text-center">
-              <div className="mb-5 inline-flex items-center gap-2 rounded-full border border-border bg-card px-3 py-1 text-xs text-muted-foreground">
-                <span className="h-1.5 w-1.5 rounded-full bg-success" />
+          <div className="pointer-events-none absolute inset-0 forge-grid" />
+          <div className="relative mx-auto max-w-6xl px-5 pb-16 pt-16 md:px-8 md:pb-24 md:pt-24">
+            <div className="max-w-3xl">
+              <p className="eyebrow flex items-center gap-2">
+                <span className="h-1.5 w-1.5 rounded-full bg-clay-soft" />
                 GitHub-native project management
-              </div>
-              <h1 className="text-balance text-4xl font-semibold tracking-tight text-foreground md:text-6xl">
-                Your project management should live where your code already
-                lives.
+              </p>
+              <h1 className="mt-5 text-balance font-display text-[44px] leading-[1.02] tracking-[-0.01em] text-foreground sm:text-6xl md:text-[76px]">
+                Project management,{" "}
+                <em className="text-clay">where your code lives.</em>
               </h1>
-              <p className="mx-auto mt-5 max-w-xl text-pretty text-base text-muted-foreground md:text-lg">
+              <p className="mt-6 max-w-xl text-pretty text-base leading-relaxed text-muted-foreground md:text-lg">
                 Forge brings GitHub issues, pull requests, commits and team
                 workflow into one calm, keyboard-first workspace — without
-                forcing you to maintain a second system.
+                asking you to maintain a second system.
               </p>
-              <div className="mt-8 flex items-center justify-center gap-3">
+              <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Button asChild size="lg">
                   <Link href="/auth/sign-up">
                     Connect a repository
@@ -72,140 +39,210 @@ export default function LandingPage() {
                   <Link href="/pricing">See pricing</Link>
                 </Button>
               </div>
-              <p className="mt-3 text-xs text-muted-foreground">
-                Free for solo projects · Team plan for 2+ engineers
+              <p className="mt-4 text-xs text-muted-foreground">
+                Free for solo projects · Team plan for two or more engineers
               </p>
             </div>
 
-            <div className="mx-auto mt-16 max-w-4xl">
+            <div className="mt-14 md:mt-20">
               <MarketingIssuePreview />
             </div>
           </div>
         </section>
 
-        {/* Value props */}
-        <section id="features" className="border-t border-border/60 bg-card/30">
-          <div className="mx-auto max-w-6xl px-5 py-20">
-            <h2 className="text-center text-sm font-medium uppercase tracking-wider text-muted-foreground">
-              What Forge adds on top of GitHub
-            </h2>
-            <div className="mt-10 grid gap-px overflow-hidden rounded-lg border border-border bg-border sm:grid-cols-2 lg:grid-cols-3">
-              {FEATURES.map((f) => (
-                <div key={f.title} className="bg-card p-6">
-                  <f.icon className="h-5 w-5 text-primary" />
-                  <h3 className="mt-3 text-sm font-semibold text-foreground">
+        {/* What Forge adds */}
+        <section id="features" className="scroll-mt-14 border-t border-border/70">
+          <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-28">
+            <div className="grid gap-6 md:grid-cols-[1fr_1.6fr] md:gap-16">
+              <div>
+                <p className="eyebrow">What Forge adds</p>
+                <h2 className="mt-3 text-balance font-display text-4xl leading-[1.05] text-foreground md:text-5xl">
+                  A workshop on top of your repository.
+                </h2>
+              </div>
+              <p className="self-end text-pretty text-base leading-relaxed text-muted-foreground">
+                GitHub already holds the truth about your code. Forge adds the
+                layer teams actually plan in — workflow, a personal queue,
+                review pressure and a shared record of what changed — and keeps
+                every write flowing back to GitHub.
+              </p>
+            </div>
+
+            <ol className="mt-14 grid gap-x-10 sm:grid-cols-2 lg:grid-cols-3">
+              {FEATURES.map((f, i) => (
+                <li
+                  key={f.title}
+                  className="border-t border-border py-7"
+                >
+                  <span className="font-mono text-xs text-clay">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <h3 className="mt-3 text-[15px] font-semibold tracking-[-0.01em] text-foreground">
                     {f.title}
                   </h3>
-                  <p className="mt-1.5 text-sm text-muted-foreground">
+                  <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
                     {f.body}
                   </p>
-                </div>
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
         </section>
 
         {/* How it works */}
-        <section id="how" className="border-t border-border/60">
-          <div className="mx-auto max-w-6xl px-5 py-20">
-            <div className="grid gap-10 md:grid-cols-[1fr_1.1fr] md:items-center">
+        <section
+          id="how"
+          className="scroll-mt-14 border-t border-border/70 bg-surface/50"
+        >
+          <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-28">
+            <div className="grid gap-12 md:grid-cols-[1fr_1fr] md:items-start md:gap-16">
               <div>
-                <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-                  GitHub stays the source of truth
+                <p className="eyebrow">How it works</p>
+                <h2 className="mt-3 text-balance font-display text-4xl leading-[1.05] text-foreground md:text-5xl">
+                  GitHub stays the source of truth.
                 </h2>
-                <p className="mt-3 text-sm text-muted-foreground">
+                <p className="mt-5 text-pretty leading-relaxed text-muted-foreground">
                   Forge never pretends. When you create or move an issue, the
                   write goes to GitHub first — only then does Forge update its
                   local cache and your view. Issues, pull requests and commits
                   are mirrored for speed; tasks, workflow columns and messages
                   are Forge&apos;s own.
                 </p>
-                <ul className="mt-6 space-y-3 text-sm">
+                <ol className="mt-8 space-y-4">
                   {STEPS.map((s, i) => (
-                    <li key={s} className="flex gap-3">
-                      <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-border font-mono text-2xs text-muted-foreground">
+                    <li key={s} className="flex gap-4 text-sm">
+                      <span className="mt-px flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-border bg-card font-mono text-[11px] text-muted-foreground shadow-xs">
                         {i + 1}
                       </span>
-                      <span className="text-muted-foreground">{s}</span>
+                      <span className="pt-0.5 leading-relaxed text-foreground/85">
+                        {s}
+                      </span>
                     </li>
                   ))}
-                </ul>
+                </ol>
               </div>
-              <div className="rounded-lg border border-border bg-card p-5 font-mono text-xs leading-relaxed text-muted-foreground">
-                <div className="text-foreground">user action</div>
-                <div className="pl-2">↓</div>
-                <div>Forge server-side API</div>
-                <div className="pl-2">↓</div>
-                <div>GitHub API — authoritative write</div>
-                <div className="pl-2">↓</div>
-                <div className="text-success">successful GitHub response</div>
-                <div className="pl-2">↓</div>
-                <div>update local cache</div>
-                <div className="pl-2">↓</div>
-                <div className="text-foreground">update UI</div>
-              </div>
+
+              <WriteFlow />
             </div>
           </div>
         </section>
 
         {/* CTA */}
-        <section className="border-t border-border/60 bg-card/30">
-          <div className="mx-auto max-w-6xl px-5 py-16 text-center">
-            <h2 className="text-2xl font-semibold tracking-tight text-foreground">
-              Why switch between GitHub, Jira and Slack?
-            </h2>
-            <p className="mx-auto mt-2 max-w-lg text-sm text-muted-foreground">
-              Bring the workflow to the code. Connect a repository and Forge
-              builds your workspace in seconds.
-            </p>
-            <Button asChild size="lg" className="mt-6">
-              <Link href="/auth/sign-up">
-                Get started
-                <ArrowRight />
-              </Link>
-            </Button>
+        <section className="border-t border-border/70">
+          <div className="mx-auto max-w-6xl px-5 py-20 md:px-8 md:py-24">
+            <div className="relative overflow-hidden rounded-xl bg-foreground px-6 py-12 text-background md:px-12 md:py-16">
+              <div className="relative max-w-2xl">
+                <h2 className="text-balance font-display text-4xl leading-[1.05] md:text-5xl">
+                  Bring the workflow to the code.
+                </h2>
+                <p className="mt-4 max-w-lg text-pretty text-sm leading-relaxed text-background/70 md:text-base">
+                  Stop switching between GitHub, a tracker and a chat app.
+                  Connect a repository and Forge builds your workspace in
+                  seconds.
+                </p>
+                <div className="mt-8 flex flex-col gap-3 sm:flex-row">
+                  <Button asChild size="lg" variant="clay">
+                    <Link href="/auth/sign-up">
+                      Get started free
+                      <ArrowRight />
+                    </Link>
+                  </Button>
+                  <Button
+                    asChild
+                    size="lg"
+                    variant="ghost"
+                    className="text-background/80 hover:bg-background/10 hover:text-background"
+                  >
+                    <Link href="/auth/login">Sign in</Link>
+                  </Button>
+                </div>
+              </div>
+            </div>
           </div>
         </section>
       </main>
 
-      <footer className="border-t border-border/60">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-5 py-8 text-xs text-muted-foreground sm:flex-row">
-          <Logo markClassName="h-4 w-4" className="[&_span]:text-xs" />
-          <p>A portfolio project — GitHub-native team productivity.</p>
-        </div>
-      </footer>
+      <SiteFooter />
     </div>
+  );
+}
+
+/** The write-through flow, drawn as a quiet schematic. */
+function WriteFlow() {
+  const steps = [
+    { label: "You act in Forge", meta: "move · create · comment" },
+    { label: "Forge server action", meta: "validated, scoped by RLS" },
+    { label: "GitHub API", meta: "authoritative write", accent: true },
+    { label: "Local cache updated", meta: "Postgres mirror" },
+    { label: "Your view refreshes", meta: "no optimistic guesses" },
+  ];
+  return (
+    <figure className="rounded-xl border border-border bg-card p-2 shadow-sm">
+      <div className="flex items-center justify-between px-3 py-2">
+        <span className="eyebrow">write path</span>
+        <span className="inline-flex items-center gap-1.5 font-mono text-[11px] text-success">
+          <Check className="h-3 w-3" /> consistent
+        </span>
+      </div>
+      <ol className="relative space-y-1.5 p-2">
+        {steps.map((s, i) => (
+          <li key={s.label} className="relative">
+            <div
+              className={
+                s.accent
+                  ? "flex items-center gap-3 rounded-lg border border-clay-soft/40 bg-clay/[0.06] px-3.5 py-3"
+                  : "flex items-center gap-3 rounded-lg border border-border bg-background/60 px-3.5 py-3"
+              }
+            >
+              <span
+                className={
+                  s.accent
+                    ? "font-mono text-[11px] text-clay"
+                    : "font-mono text-[11px] text-subtle"
+                }
+              >
+                {String(i + 1).padStart(2, "0")}
+              </span>
+              <span className="text-sm font-medium text-foreground">
+                {s.label}
+              </span>
+              <span className="ml-auto hidden font-mono text-[11px] text-muted-foreground sm:inline">
+                {s.meta}
+              </span>
+            </div>
+          </li>
+        ))}
+      </ol>
+      <figcaption className="sr-only">
+        A user action goes through a Forge server action to the GitHub API;
+        only after GitHub responds does Forge update its cache and the view.
+      </figcaption>
+    </figure>
   );
 }
 
 const FEATURES = [
   {
-    icon: CircleDot,
     title: "Issues board",
     body: "A Kanban workflow layered on GitHub issues. Forge tracks Todo → In Progress → In Review → Done as metadata; GitHub state stays authoritative.",
   },
   {
-    icon: GitPullRequest,
     title: "Pull requests that need you",
-    body: "Open PRs surfaced by what's waiting on your review, with CI state, size and the issue each one closes.",
+    body: "Open PRs ordered by what's waiting on your review, with CI state, size and the issue each one closes.",
   },
   {
-    icon: GitBranch,
     title: "My Tasks",
     body: "One personal queue: GitHub issues assigned to you and Forge-native tasks, grouped into Today, Up next and Waiting.",
   },
   {
-    icon: Activity,
     title: "Unified activity",
     body: "GitHub events and Forge events in one feed — opened, merged, moved, committed — so you can see what changed at a glance.",
   },
   {
-    icon: Command,
     title: "Command palette",
     body: "⌘K to jump anywhere, search issues, create work or switch projects. Keyboard shortcuts throughout.",
   },
   {
-    icon: ShieldCheck,
     title: "Isolated by design",
     body: "Row Level Security on every project-scoped table. You can never reach another project's data by changing an id.",
   },

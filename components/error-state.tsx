@@ -50,17 +50,17 @@ export function ErrorState({
   return (
     <div
       className={cn(
-        "flex flex-col items-center justify-center rounded-lg border border-border bg-card px-6 py-12 text-center",
+        "flex flex-col items-center justify-center rounded-lg border border-warning/25 bg-warning/[0.04] px-6 py-12 text-center",
         className,
       )}
     >
-      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg bg-warning/15 text-warning">
+      <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-lg border border-warning/25 bg-card text-warning shadow-xs">
         <Icon className="h-5 w-5" />
       </div>
       <p className="text-sm font-medium text-foreground">{c.title}</p>
       <p className="mt-1 max-w-sm text-sm text-muted-foreground">{c.body}</p>
       {detail && (
-        <p className="mt-2 max-w-md font-mono text-2xs text-muted-foreground/70">
+        <p className="mt-2 max-w-md rounded bg-surface px-2 py-1 font-mono text-2xs text-muted-foreground">
           {detail}
         </p>
       )}

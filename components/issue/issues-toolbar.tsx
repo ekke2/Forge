@@ -65,12 +65,12 @@ export function IssuesToolbar({
         </ToggleGroupItem>
       </ToggleGroup>
 
-      <div className="relative">
+      <div className="relative w-full sm:w-auto">
         <Search className="pointer-events-none absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
         <Input
           defaultValue={q}
           placeholder="Filter by title…"
-          className="h-8 w-44 pl-8 text-xs"
+          className="h-8 w-full pl-8 text-xs sm:w-52"
           onChange={(e) => {
             const v = e.target.value;
             window.clearTimeout(
@@ -132,7 +132,7 @@ export function IssuesToolbar({
               router.replace(pathname, { scroll: false }),
             )
           }
-          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
+          className="inline-flex h-8 items-center gap-1 rounded-md px-2 text-xs text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
         >
           <X className="h-3 w-3" /> Clear
         </button>

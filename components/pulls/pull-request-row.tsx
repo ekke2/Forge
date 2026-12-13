@@ -21,20 +21,20 @@ export function PullRequestRow({
   return (
     <Link
       href={href}
-      className="flex items-start gap-3 px-4 py-3 transition-colors hover:bg-hover"
+      className="flex items-start gap-3 px-3 py-3 transition-colors hover:bg-hover focus-visible:bg-hover focus-visible:outline-none md:px-4"
     >
       <GitPullRequest
         className={
           pull.state === "open"
             ? "mt-0.5 h-4 w-4 shrink-0 text-success"
             : pull.state === "merged"
-              ? "mt-0.5 h-4 w-4 shrink-0 text-primary"
+              ? "mt-0.5 h-4 w-4 shrink-0 text-info"
               : "mt-0.5 h-4 w-4 shrink-0 text-destructive"
         }
       />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-2">
-          <span className="truncate text-sm font-medium text-foreground">
+          <span className="truncate text-[13.5px] font-medium text-foreground">
             {pull.title}
           </span>
           <PrStateBadge state={pull.state} draft={pull.draft} />
@@ -47,12 +47,12 @@ export function PullRequestRow({
             opened <RelativeTime value={pull.createdAt} />
           </span>
           {pull.linkedIssueNumber && (
-            <span className="text-primary">closes #{pull.linkedIssueNumber}</span>
+            <span className="text-clay">closes #{pull.linkedIssueNumber}</span>
           )}
           <span className="inline-flex items-center gap-1">
             <FileDiff className="h-3 w-3" />
-            <span className="text-success">+{pull.additions}</span>
-            <span className="text-destructive">−{pull.deletions}</span>
+            <span className="font-mono text-success">+{pull.additions}</span>
+            <span className="font-mono text-destructive">−{pull.deletions}</span>
           </span>
           {pull.commentsCount > 0 && (
             <span className="inline-flex items-center gap-1">

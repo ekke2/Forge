@@ -35,6 +35,7 @@ export function GitHubButton({ redirect }: { redirect?: string | null }) {
       <Button
         type="button"
         variant="outline"
+        size="lg"
         className="w-full"
         onClick={signIn}
         disabled={loading}
@@ -43,7 +44,7 @@ export function GitHubButton({ redirect }: { redirect?: string | null }) {
         {loading ? "Redirecting to GitHub…" : "Continue with GitHub"}
       </Button>
       {error && (
-        <p className="text-xs text-destructive">
+        <p role="alert" className="text-xs leading-relaxed text-destructive">
           {error}. GitHub OAuth may not be configured for this environment — use
           e-mail below.
         </p>

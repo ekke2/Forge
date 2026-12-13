@@ -12,7 +12,7 @@ export default function SignUpSuccessPage() {
         We&apos;ve sent a confirmation link to your inbox. Open it to finish
         setting up your Forge account, then sign in.
       </p>
-      <Button asChild variant="outline" className="mt-4 w-full">
+      <Button asChild variant="outline" size="lg" className="mt-6 w-full">
         <Link href="/auth/login">Go to sign in</Link>
       </Button>
     </AuthShell>

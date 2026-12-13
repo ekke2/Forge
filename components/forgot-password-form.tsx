@@ -35,7 +35,7 @@ export function ForgotPasswordForm() {
   }
 
   return (
-    <form onSubmit={handleForgotPassword} className="space-y-3">
+    <form onSubmit={handleForgotPassword} className="space-y-4">
       <div className="space-y-1.5">
         <Label htmlFor="email">Email</Label>
         <Input
@@ -47,8 +47,15 @@ export function ForgotPasswordForm() {
           onChange={(e) => setEmail(e.target.value)}
         />
       </div>
-      {error && <p className="text-sm text-destructive">{error}</p>}
-      <Button type="submit" className="w-full" disabled={isLoading}>
+      {error && (
+          <p
+            role="alert"
+            className="rounded-md border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-[13px] text-destructive"
+          >
+            {error}
+          </p>
+        )}
+      <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
         {isLoading ? "Sending…" : "Send reset link"}
       </Button>
     </form>

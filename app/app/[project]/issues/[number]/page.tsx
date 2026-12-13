@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import {
-  ArrowLeft,
   ExternalLink,
   GitCommitHorizontal,
   GitPullRequest,
@@ -12,7 +11,7 @@ import { requireProjectAccess } from "@/lib/auth";
 import { getIssue } from "@/lib/data/issues";
 import { listIssueMessages } from "@/lib/data/messages";
 import { createClient } from "@/lib/supabase/server";
-import { PageBody } from "@/components/page-header";
+import { PageBody, DetailBar } from "@/components/page-header";
 import { Markdown } from "@/components/markdown";
 import { LabelPill } from "@/components/label-pill";
 import { AssigneeAvatars } from "@/components/assignee-avatars";
@@ -64,28 +63,37 @@ export default async function IssueDetailPage({
 
   return (
     <>
-      <div className="sticky top-0 z-20 border-b border-border bg-background/85 px-4 py-2.5 backdrop-blur md:px-6">
-        <Link
-          href={`/app/${slug}/issues`}
-          className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground"
-        >
-          <ArrowLeft className="h-3 w-3" /> Issues
-        </Link>
-      </div>
+      <DetailBar
+        backHref={`/app/${slug}/issues`}
+        section="Issues"
+        current={`#${issue.number}`}
+        actions={
+          issue.htmlUrl ? (
+            <a
+              href={issue.htmlUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground transition-colors hover:bg-hover hover:text-foreground"
+            >
+              View on GitHub <ExternalLink className="h-3 w-3" />
+            </a>
+          ) : undefined
+        }
+      />
 
       <PageBody className="max-w-5xl">
-        <div className="grid gap-8 lg:grid-cols-[1fr_240px]">
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_260px]">
           <div className="min-w-0">
             {/* Header */}
             <div className="flex items-start gap-2">
               <div className="min-w-0 flex-1">
-                <h1 className="text-xl font-semibold tracking-tight text-foreground">
+                <h1 className="text-balance text-2xl font-semibold leading-tight tracking-[-0.02em] text-foreground">
                   {issue.title}{" "}
-                  <span className="font-normal text-muted-foreground">
+                  <span className="font-normal text-subtle">
                     #{issue.number}
                   </span>
                 </h1>
-                <div className="mt-2 flex flex-wrap items-center gap-2">
+                <div className="mt-3 flex flex-wrap items-center gap-2">
                   <GitHubStateBadge
                     state={issue.githubState}
                     reason={issue.stateReason}
@@ -96,37 +104,27 @@ export default async function IssueDetailPage({
                     {issue.author ? `@${issue.author.login} opened this ` : "Opened "}
                     <RelativeTime value={issue.createdAt} />
                   </span>
-                  {issue.htmlUrl && (
-                    <a
-                      href={issue.htmlUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-2xs text-muted-foreground hover:text-foreground"
-                    >
-                      View on GitHub <ExternalLink className="h-3 w-3" />
-                    </a>
-                  )}
                 </div>
               </div>
             </div>
 
             {/* Description */}
-            <div className="mt-6 rounded-lg border border-border bg-card p-4">
+            <div className="mt-6 rounded-lg border border-border bg-card px-5 py-4 shadow-xs">
               <Markdown>{issue.body}</Markdown>
             </div>
 
             {/* Linked development */}
-            <section className="mt-8">
-              <h2 className="mb-2 flex items-center gap-2 text-2xs font-medium uppercase tracking-wide text-muted-foreground">
+            <section className="mt-10">
+              <h2 className="mb-3 flex items-center gap-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
                 Linked development
                 <DataOrigin origin="github" />
               </h2>
               {issue.linkedPr || (linkedCommits && linkedCommits.length > 0) ? (
-                <div className="space-y-1.5">
+                <div className="list-surface shadow-xs">
                   {issue.linkedPr && (
                     <Link
                       href={`/app/${slug}/pulls/${issue.linkedPr.number}`}
-                      className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-hover"
+                      className="flex items-center gap-2.5 px-3.5 py-2.5 text-sm transition-colors hover:bg-hover"
                     >
                       <GitPullRequest className="h-4 w-4 text-success" />
                       <span className="font-mono text-2xs text-muted-foreground">
@@ -144,7 +142,7 @@ export default async function IssueDetailPage({
                       href={c.html_url ?? "#"}
                       target="_blank"
                       rel="noreferrer"
-                      className="flex items-center gap-2 rounded-md border border-border px-3 py-2 text-sm hover:bg-hover"
+                      className="flex items-center gap-2.5 px-3.5 py-2.5 text-sm transition-colors hover:bg-hover"
                     >
                       <GitCommitHorizontal className="h-4 w-4 text-muted-foreground" />
                       <span className="font-mono text-2xs text-muted-foreground">
@@ -161,19 +159,19 @@ export default async function IssueDetailPage({
                   ))}
                 </div>
               ) : (
-                <p className="rounded-md border border-dashed border-border px-3 py-4 text-center text-xs text-muted-foreground">
+                <p className="rounded-lg border border-dashed border-border-strong/70 px-3 py-5 text-center text-xs text-muted-foreground">
                   No commits or pull requests reference this issue yet.
                 </p>
               )}
             </section>
 
             {/* Issue thread (Forge-owned) */}
-            <section className="mt-8">
-              <h2 className="mb-2 flex items-center gap-2 text-2xs font-medium uppercase tracking-wide text-muted-foreground">
+            <section className="mt-10">
+              <h2 className="mb-3 flex items-center gap-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
                 <MessagesSquare className="h-3.5 w-3.5" /> Discussion
                 <DataOrigin origin="forge" />
               </h2>
-              <div className="rounded-lg border border-border bg-card p-4">
+              <div className="rounded-lg border border-border bg-card p-4 shadow-xs">
                 <MessageThread
                   projectId={project.id}
                   projectSlug={slug}
@@ -187,7 +185,7 @@ export default async function IssueDetailPage({
           </div>
 
           {/* Sidebar */}
-          <aside className="space-y-6">
+          <aside className="space-y-5 lg:sticky lg:top-16 lg:self-start">
             <IssueWorkflowControls
               projectId={project.id}
               issueNumber={number}
@@ -249,7 +247,7 @@ function SidebarBlock({
 }) {
   return (
     <div className="border-t border-border pt-4">
-      <p className="mb-1.5 text-2xs font-medium uppercase tracking-wide text-muted-foreground">
+      <p className="mb-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
         {label}
       </p>
       {children}

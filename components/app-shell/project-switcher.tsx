@@ -23,23 +23,23 @@ export function ProjectSwitcher({
 
   return (
     <DropdownMenu>
-      <DropdownMenuTrigger className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring">
-        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded bg-primary/15 text-primary">
-          <GitBranch className="h-3 w-3" />
+      <DropdownMenuTrigger className="flex w-full items-center gap-2.5 rounded-md px-2 py-1.5 text-left text-sm outline-none transition-colors hover:bg-hover focus-visible:ring-2 focus-visible:ring-ring data-[state=open]:bg-hover">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md border border-sidebar-border bg-card font-mono text-[11px] font-semibold uppercase text-foreground shadow-xs">
+          {activeProject ? activeProject.name.slice(0, 2) : <GitBranch className="h-3.5 w-3.5" />}
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium text-foreground">
+          <span className="block truncate text-[13.5px] font-medium leading-tight text-foreground">
             {activeProject?.name ?? "Select project"}
           </span>
           {activeProject && (
-            <span className="block truncate font-mono text-2xs text-muted-foreground">
+            <span className="mt-0.5 block truncate font-mono text-[10.5px] leading-tight text-muted-foreground">
               {activeProject.repoFullName}
             </span>
           )}
         </span>
         <ChevronsUpDown className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-56">
+      <DropdownMenuContent align="start" className="w-64">
         {projects.map((p) => (
           <DropdownMenuItem
             key={p.id}
@@ -59,7 +59,7 @@ export function ProjectSwitcher({
               </span>
             </span>
             {p.plan === "team" && (
-              <span className="rounded bg-primary/15 px-1 text-2xs text-primary">
+              <span className="rounded-[4px] bg-clay/10 px-1.5 py-0.5 text-[10px] font-medium text-clay">
                 Team
               </span>
             )}

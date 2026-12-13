@@ -35,22 +35,23 @@ export default async function PullsPage({
         title="Pull Requests"
         description="Open pull requests, prioritised by what's waiting on you."
       >
-        <div className="flex gap-1">
+        <nav aria-label="Pull request state" className="-mb-2.5 flex gap-4">
           {TABS.map((t) => (
             <Link
               key={t.key}
               href={`/app/${slug}/pulls${t.key === "open" ? "" : `?state=${t.key}`}`}
+              aria-current={state === t.key ? "page" : undefined}
               className={cn(
-                "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                "-mb-px border-b-2 pb-2 pt-1 text-[13px] font-medium transition-colors",
                 state === t.key
-                  ? "bg-secondary text-foreground"
-                  : "text-muted-foreground hover:bg-hover",
+                  ? "border-clay-soft text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground",
               )}
             >
               {t.label}
             </Link>
           ))}
-        </div>
+        </nav>
       </PageHeader>
 
       <PageBody>
@@ -91,10 +92,11 @@ async function PullsContent({ slug, state }: { slug: string; state: string }) {
     <div className="space-y-8">
       {state === "open" && needsReview.length > 0 && (
         <section>
-          <h2 className="mb-2 text-2xs font-medium uppercase tracking-wide text-warning">
+          <h2 className="mb-3 flex items-center gap-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-warning">
+            <span className="h-1.5 w-1.5 rounded-full bg-warning" />
             Needs your review · {needsReview.length}
           </h2>
-          <div className="divide-y divide-border overflow-hidden rounded-lg border border-warning/40">
+          <div className="divide-y divide-border overflow-hidden rounded-lg border border-warning/35 bg-card shadow-xs ring-1 ring-inset ring-warning/10">
             {needsReview.map((pr) => (
               <PullRequestRow
                 key={pr.number}
@@ -108,11 +110,11 @@ async function PullsContent({ slug, state }: { slug: string; state: string }) {
 
       <section>
         {state === "open" && needsReview.length > 0 && (
-          <h2 className="mb-2 text-2xs font-medium uppercase tracking-wide text-muted-foreground">
+          <h2 className="mb-3 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
             Everything else · {rest.length}
           </h2>
         )}
-        <div className="divide-y divide-border overflow-hidden rounded-lg border border-border">
+        <div className="list-surface shadow-xs">
           {rest.map((pr) => (
             <PullRequestRow
               key={pr.number}

@@ -59,7 +59,7 @@ export function BillingPanel({
   }
 
   return (
-    <div className="space-y-4 rounded-lg border border-border bg-card p-5">
+    <div className="space-y-5 rounded-lg border border-border bg-card p-5 shadow-xs md:p-6">
       <div className="flex items-center justify-between">
         <div>
           <h2 className="text-sm font-semibold text-foreground">Plan</h2>
@@ -72,7 +72,7 @@ export function BillingPanel({
           </p>
         </div>
         {plan === "team" && (
-          <span className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-2xs font-medium text-primary">
+          <span className="inline-flex items-center gap-1 rounded-[4px] bg-clay/10 px-1.5 py-0.5 text-2xs font-medium text-clay">
             <Sparkles className="h-3 w-3" /> Team
           </span>
         )}
@@ -86,8 +86,10 @@ export function BillingPanel({
             <div
               key={key}
               className={cn(
-                "rounded-md border p-4",
-                current ? "border-primary bg-selected/40" : "border-border",
+                "rounded-lg border p-4",
+                current
+                  ? "border-clay-soft/60 bg-selected/50"
+                  : "border-border bg-background/40",
               )}
             >
               <div className="flex items-baseline justify-between">

@@ -47,7 +47,7 @@ export function GitHubStateBadge({
     return (
       <span
         className={cn(
-          "inline-flex items-center gap-1 rounded-full bg-success/15 px-2 py-0.5 text-2xs font-medium text-success",
+          "inline-flex items-center gap-1 rounded-[4px] bg-success/10 px-1.5 py-0.5 text-2xs font-medium text-success",
           className,
         )}
       >
@@ -58,7 +58,7 @@ export function GitHubStateBadge({
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-2xs font-medium text-primary",
+        "inline-flex items-center gap-1 rounded-[4px] bg-info/10 px-1.5 py-0.5 text-2xs font-medium text-info",
         className,
       )}
     >
@@ -79,29 +79,29 @@ export function PrStateBadge({
 }) {
   const config =
     state === "merged"
-      ? { icon: GitMerge, label: "Merged", cls: "bg-primary/15 text-primary" }
+      ? { icon: GitMerge, label: "Merged", cls: "bg-info/10 text-info" }
       : state === "closed"
         ? {
             icon: GitPullRequestClosed,
             label: "Closed",
-            cls: "bg-destructive/15 text-destructive",
+            cls: "bg-destructive/10 text-destructive",
           }
         : draft
           ? {
               icon: CircleDashed,
               label: "Draft",
-              cls: "bg-muted text-muted-foreground",
+              cls: "bg-surface text-muted-foreground",
             }
           : {
               icon: GitPullRequest,
               label: "Open",
-              cls: "bg-success/15 text-success",
+              cls: "bg-success/10 text-success",
             };
   const Icon = config.icon;
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-2xs font-medium",
+        "inline-flex items-center gap-1 rounded-[4px] px-1.5 py-0.5 text-2xs font-medium",
         config.cls,
         className,
       )}
@@ -136,14 +136,14 @@ export function CiBadge({ state }: { state?: string | null }) {
 export function ReviewDecisionBadge({ decision }: { decision?: string | null }) {
   if (!decision) return null;
   const map: Record<string, { label: string; cls: string }> = {
-    approved: { label: "Approved", cls: "bg-success/15 text-success" },
+    approved: { label: "Approved", cls: "bg-success/10 text-success" },
     changes_requested: {
       label: "Changes requested",
-      cls: "bg-destructive/15 text-destructive",
+      cls: "bg-destructive/10 text-destructive",
     },
     review_required: {
       label: "Review required",
-      cls: "bg-warning/15 text-warning",
+      cls: "bg-warning/10 text-warning",
     },
   };
   const c = map[decision];
@@ -151,7 +151,7 @@ export function ReviewDecisionBadge({ decision }: { decision?: string | null }) 
   return (
     <span
       className={cn(
-        "inline-flex items-center rounded-full px-2 py-0.5 text-2xs font-medium",
+        "inline-flex items-center rounded-[4px] px-1.5 py-0.5 text-2xs font-medium",
         c.cls,
       )}
     >

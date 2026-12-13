@@ -112,12 +112,12 @@ export function MessageThread({
         }
       >
         {messages.length === 0 ? (
-          <p className="py-8 text-center text-sm text-muted-foreground">
+          <p className="py-10 text-center text-sm text-muted-foreground">
             No messages yet. Start the conversation.
           </p>
         ) : (
           messages.map((m) => (
-            <div key={m.id} className="flex gap-2.5">
+            <div key={m.id} className="flex gap-3">
               <Avatar className="mt-0.5 h-7 w-7">
                 {m.author.avatarUrl && (
                   <AvatarImage src={m.author.avatarUrl} alt="" />
@@ -129,11 +129,11 @@ export function MessageThread({
                   <span className="font-medium text-foreground">
                     {m.author.name}
                   </span>
-                  <span className="ml-2 text-muted-foreground">
+                  <span className="ml-2 font-mono text-[10.5px] text-subtle">
                     {messageTime(m.createdAt)}
                   </span>
                 </p>
-                <p className="mt-0.5 whitespace-pre-wrap text-sm text-foreground/90">
+                <p className="mt-0.5 whitespace-pre-wrap text-sm leading-relaxed text-foreground/90">
                   {m.body}
                 </p>
               </div>
@@ -143,7 +143,7 @@ export function MessageThread({
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={send} className="mt-3 flex items-end gap-2">
+      <form onSubmit={send} className="mt-4 flex items-end gap-2 border-t border-border pt-4">
         <Textarea
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -154,7 +154,12 @@ export function MessageThread({
           rows={compact ? 2 : 3}
           className="min-h-0 resize-none"
         />
-        <Button type="submit" size="icon" disabled={sending || !draft.trim()}>
+        <Button
+          type="submit"
+          size="icon"
+          aria-label="Send message"
+          disabled={sending || !draft.trim()}
+        >
           <SendHorizontal />
         </Button>
       </form>

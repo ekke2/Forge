@@ -2,7 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function ListSkeleton({ rows = 6 }: { rows?: number }) {
   return (
-    <div className="divide-y divide-border rounded-lg border border-border">
+    <div className="list-surface">
       {Array.from({ length: rows }).map((_, i) => (
         <div key={i} className="flex items-center gap-3 px-4 py-3">
           <Skeleton className="h-4 w-4 rounded-full" />

@@ -3,116 +3,153 @@
 @tailwind utilities;
 
 /*
- * Forge design tokens.
+ * Forge — "The Workshop" design tokens.
  *
- * Colour communicates status / priority / action / hierarchy. The bulk of the
- * interface stays neutral slate; indigo is used sparingly for primary actions
- * and selection. Dark mode is a first-class deep-slate theme, not an inversion.
+ * Warm ivory light theme (default) and a complementary warm-graphite dark
+ * theme. The interface stays quiet and neutral; colour is reserved for
+ * meaning: clay for the brand and the "in motion" state, forest for success,
+ * ochre for attention, brick for danger, steel for information / merged.
+ * See DESIGN.md for the full rationale and contrast notes.
+ *
+ * Values are HSL channels so Tailwind can apply alpha (`bg-clay/15`).
  */
 
 @layer base {
   :root {
-    --background: 210 40% 98%; /* #F8FAFC */
-    --foreground: 222 47% 11%; /* #0F172A */
+    /* Surfaces */
+    --background: 44 33% 93%; /* ivory      #F4F1E9 */
+    --foreground: 120 4% 17%; /* graphite   #292D29 */
+    --card: 45 40% 97%; /* paper      #FAF8F3 */
+    --card-foreground: 120 4% 17%;
+    --popover: 45 40% 98%;
+    --popover-foreground: 120 4% 17%;
+    --surface: 43 22% 89%; /* soft       #EAE6DC */
 
-    --card: 0 0% 100%;
-    --card-foreground: 222 47% 11%;
+    /* Actions — graphite is the primary action colour */
+    --primary: 120 4% 17%;
+    --primary-foreground: 44 33% 95%;
+    --secondary: 43 22% 88%;
+    --secondary-foreground: 120 4% 20%;
 
-    --popover: 0 0% 100%;
-    --popover-foreground: 222 47% 11%;
+    --muted: 43 22% 89%;
+    --muted-foreground: 50 5% 38%; /* #66645B — 5.4:1 on ivory */
+    --subtle-foreground: 50 6% 52%; /* stone, for tertiary metadata */
 
-    --primary: 243 75% 59%; /* Indigo #4F46E5 */
-    --primary-foreground: 0 0% 100%;
+    --accent: 43 24% 87%;
+    --accent-foreground: 120 4% 17%;
 
-    --secondary: 215 28% 95%;
-    --secondary-foreground: 215 25% 27%; /* Slate #334155 */
+    /* Brand + semantic */
+    --clay: 23 40% 44%; /* #9E6745 — text-safe clay */
+    --clay-soft: 23 40% 52%; /* #B77B55 — brand fill */
+    --clay-foreground: 44 33% 96%;
+    --forest: 113 13% 40%; /* #5A7157 */
+    --forest-foreground: 44 33% 96%;
 
-    --muted: 210 40% 96%;
-    --muted-foreground: 215 16% 47%; /* #64748B */
+    --success: 113 15% 36%; /* #4F6A4C */
+    --success-foreground: 44 33% 96%;
+    --warning: 38 58% 34%; /* ochre #8A6A28 */
+    --warning-foreground: 44 33% 96%;
+    --destructive: 7 48% 44%; /* brick #A6493A */
+    --destructive-foreground: 44 33% 96%;
+    --info: 208 24% 40%; /* steel #4E6680 */
+    --info-foreground: 44 33% 96%;
 
-    --accent: 215 28% 95%;
-    --accent-foreground: 222 47% 11%;
+    /* Lines */
+    --border: 42 22% 82%; /* #DCD6C9 */
+    --border-strong: 42 14% 72%;
+    --input: 42 18% 78%;
+    --ring: 23 40% 52%;
 
-    --destructive: 347 77% 50%; /* Rose #E11D48 */
-    --destructive-foreground: 0 0% 100%;
+    --hover: 43 24% 89%;
+    --selected: 23 45% 90%;
 
-    --success: 160 84% 39%; /* Emerald #10B981 */
-    --success-foreground: 0 0% 100%;
+    --chart-1: 23 40% 52%;
+    --chart-2: 113 13% 40%;
+    --chart-3: 38 58% 42%;
+    --chart-4: 7 48% 48%;
+    --chart-5: 208 24% 45%;
 
-    --warning: 38 92% 50%; /* Amber #F59E0B */
-    --warning-foreground: 222 47% 11%;
+    --sidebar-background: 43 26% 90%;
+    --sidebar-foreground: 60 4% 30%;
+    --sidebar-accent: 45 40% 97%;
+    --sidebar-accent-foreground: 120 4% 14%;
+    --sidebar-border: 42 20% 82%;
 
-    --border: 214 32% 91%;
-    --input: 214 32% 91%;
-    --ring: 243 75% 59%;
-
-    --hover: 215 28% 95%;
-    --selected: 243 75% 96%;
-
-    --chart-1: 243 75% 59%;
-    --chart-2: 160 84% 39%;
-    --chart-3: 38 92% 50%;
-    --chart-4: 347 77% 50%;
-    --chart-5: 215 20% 55%;
-
-    --sidebar-background: 210 40% 97%;
-    --sidebar-foreground: 215 20% 35%;
-    --sidebar-accent: 243 75% 96%;
-    --sidebar-accent-foreground: 243 75% 40%;
-    --sidebar-border: 214 32% 91%;
-
-    --radius: 0.5rem;
+    /* Shape & depth */
+    --radius: 0.375rem;
+    --shadow-color: 40 20% 30%;
+    --shadow-xs: 0 1px 0 hsl(var(--shadow-color) / 0.05);
+    --shadow-sm: 0 1px 2px hsl(var(--shadow-color) / 0.07),
+      0 1px 1px hsl(var(--shadow-color) / 0.04);
+    --shadow-md: 0 4px 12px -2px hsl(var(--shadow-color) / 0.1),
+      0 2px 4px -2px hsl(var(--shadow-color) / 0.06);
+    --shadow-lg: 0 16px 40px -12px hsl(var(--shadow-color) / 0.22),
+      0 4px 12px -4px hsl(var(--shadow-color) / 0.08);
   }
 
   .dark {
-    --background: 222 47% 11%; /* #0F172A */
-    --foreground: 210 40% 96%;
+    --background: 100 5% 10%; /* #181A17 */
+    --foreground: 44 22% 89%; /* #E8E4DA */
+    --card: 100 5% 12.5%; /* #1F211E */
+    --card-foreground: 44 22% 89%;
+    --popover: 100 5% 13.5%;
+    --popover-foreground: 44 22% 89%;
+    --surface: 100 4% 15%;
 
-    --card: 222 44% 13%;
-    --card-foreground: 210 40% 96%;
+    --primary: 44 24% 88%;
+    --primary-foreground: 100 5% 11%;
+    --secondary: 100 4% 17%;
+    --secondary-foreground: 44 22% 89%;
 
-    --popover: 222 44% 13%;
-    --popover-foreground: 210 40% 96%;
+    --muted: 100 4% 16%;
+    --muted-foreground: 48 7% 62%; /* #A39F94 */
+    --subtle-foreground: 48 5% 48%;
 
-    --primary: 243 75% 66%;
-    --primary-foreground: 0 0% 100%;
+    --accent: 100 4% 18%;
+    --accent-foreground: 44 22% 92%;
 
-    --secondary: 217 33% 18%;
-    --secondary-foreground: 210 40% 96%;
+    --clay: 24 46% 63%; /* #CB8F68 */
+    --clay-soft: 23 40% 52%;
+    --clay-foreground: 44 33% 96%;
+    --forest: 112 16% 60%;
+    --forest-foreground: 100 5% 10%;
 
-    --muted: 217 33% 16%;
-    --muted-foreground: 215 20% 65%;
+    --success: 112 20% 60%; /* #8DAA88 */
+    --success-foreground: 100 5% 10%;
+    --warning: 40 55% 60%; /* #D1AE65 */
+    --warning-foreground: 100 5% 10%;
+    --destructive: 8 58% 64%; /* #DB8170 */
+    --destructive-foreground: 100 5% 10%;
+    --info: 208 30% 66%; /* #8EA9C4 */
+    --info-foreground: 100 5% 10%;
 
-    --accent: 217 33% 19%;
-    --accent-foreground: 210 40% 96%;
+    --border: 90 4% 20%;
+    --border-strong: 90 4% 28%;
+    --input: 90 4% 24%;
+    --ring: 24 46% 60%;
 
-    --destructive: 347 70% 58%;
-    --destructive-foreground: 0 0% 100%;
+    --hover: 100 4% 16%;
+    --selected: 24 22% 19%;
 
-    --success: 160 60% 45%;
-    --success-foreground: 0 0% 100%;
+    --chart-1: 24 46% 63%;
+    --chart-2: 112 16% 60%;
+    --chart-3: 40 55% 60%;
+    --chart-4: 8 58% 64%;
+    --chart-5: 208 30% 66%;
 
-    --warning: 38 84% 56%;
-    --warning-foreground: 222 47% 11%;
+    --sidebar-background: 100 5% 8.5%;
+    --sidebar-foreground: 48 7% 66%;
+    --sidebar-accent: 100 4% 15%;
+    --sidebar-accent-foreground: 44 22% 93%;
+    --sidebar-border: 90 4% 17%;
 
-    --border: 217 33% 21%;
-    --input: 217 33% 23%;
-    --ring: 243 75% 66%;
-
-    --hover: 217 33% 17%;
-    --selected: 243 55% 22%;
-
-    --chart-1: 243 75% 70%;
-    --chart-2: 160 60% 50%;
-    --chart-3: 38 84% 60%;
-    --chart-4: 347 70% 62%;
-    --chart-5: 215 25% 62%;
-
-    --sidebar-background: 222 47% 10%;
-    --sidebar-foreground: 215 20% 62%;
-    --sidebar-accent: 243 45% 20%;
-    --sidebar-accent-foreground: 243 75% 82%;
-    --sidebar-border: 217 33% 18%;
+    --shadow-color: 0 0% 0%;
+    --shadow-xs: 0 1px 0 hsl(0 0% 0% / 0.2);
+    --shadow-sm: 0 1px 2px hsl(0 0% 0% / 0.3);
+    --shadow-md: 0 4px 12px -2px hsl(0 0% 0% / 0.4),
+      0 0 0 1px hsl(0 0% 100% / 0.02);
+    --shadow-lg: 0 16px 40px -12px hsl(0 0% 0% / 0.6),
+      0 0 0 1px hsl(0 0% 100% / 0.03);
   }
 }
 
@@ -123,30 +160,32 @@
 
   html {
     -webkit-tap-highlight-color: transparent;
+    color-scheme: light;
+  }
+  html.dark {
+    color-scheme: dark;
   }
 
   body {
     @apply bg-background text-foreground antialiased;
-    font-feature-settings: "cv11", "ss01";
-    font-variation-settings: normal;
     text-rendering: optimizeLegibility;
   }
 
   ::selection {
-    @apply bg-primary/20;
+    background-color: hsl(var(--clay-soft) / 0.25);
   }
 
   /* Thin, unobtrusive scrollbars that match the theme. */
   * {
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--border)) transparent;
+    scrollbar-color: hsl(var(--border-strong)) transparent;
   }
   *::-webkit-scrollbar {
     width: 10px;
     height: 10px;
   }
   *::-webkit-scrollbar-thumb {
-    background-color: hsl(var(--border));
+    background-color: hsl(var(--border-strong));
     border-radius: 9999px;
     border: 3px solid transparent;
     background-clip: content-box;
@@ -154,35 +193,57 @@
   *::-webkit-scrollbar-thumb:hover {
     background-color: hsl(var(--muted-foreground) / 0.5);
   }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
 }
 
 @layer components {
-  /* Keyboard hint pill used in the command menu and tooltips. */
+  /* Keyboard hint pill used in the command menu, sidebar and tooltips. */
   .kbd {
-    @apply inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded
-      border border-border bg-muted px-1 font-mono text-[11px] font-medium
+    @apply inline-flex h-5 min-w-[1.25rem] items-center justify-center rounded-[4px]
+      border border-border bg-card px-1 font-mono text-[10.5px] font-medium
       text-muted-foreground;
+    box-shadow: 0 1px 0 hsl(var(--border));
   }
 
-  /* Subtle grid texture for empty states / marketing, drawn from tokens. */
+  /* Section eyebrow: small, tracked mono label above a block of content. */
+  .eyebrow {
+    @apply font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground;
+  }
+
+  /* Fine blueprint rule texture for marketing / auth backdrops. */
   .forge-grid {
     background-image:
       linear-gradient(hsl(var(--border) / 0.6) 1px, transparent 1px),
       linear-gradient(90deg, hsl(var(--border) / 0.6) 1px, transparent 1px);
-    background-size: 32px 32px;
-    -webkit-mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
-    mask-image: radial-gradient(ellipse at center, black 30%, transparent 75%);
+    background-size: 40px 40px;
+    -webkit-mask-image: radial-gradient(ellipse at 50% 0%, black 15%, transparent 70%);
+    mask-image: radial-gradient(ellipse at 50% 0%, black 15%, transparent 70%);
+  }
+
+  /* A list surface: bordered, rows separated by hairlines. */
+  .list-surface {
+    @apply divide-y divide-border overflow-hidden rounded-lg border border-border bg-card;
   }
 }
 
 @layer utilities {
   .animate-in-fast {
-    animation: forge-fade-in 120ms ease-out;
+    animation: forge-fade-in 140ms cubic-bezier(0.16, 1, 0.3, 1);
   }
   @keyframes forge-fade-in {
     from {
       opacity: 0;
-      transform: translateY(2px);
+      transform: translateY(3px);
     }
     to {
       opacity: 1;

@@ -32,16 +32,16 @@ export function LoginForm({ redirect }: { redirect?: string | null }) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <GitHubButton redirect={redirect} />
       <div className="flex items-center gap-3">
         <span className="h-px flex-1 bg-border" />
-        <span className="text-2xs uppercase tracking-wide text-muted-foreground">
+        <span className="font-mono text-[10.5px] uppercase tracking-[0.08em] text-subtle">
           or
         </span>
         <span className="h-px flex-1 bg-border" />
       </div>
-      <form onSubmit={handleLogin} className="space-y-3">
+      <form onSubmit={handleLogin} className="space-y-4">
         <div className="space-y-1.5">
           <Label htmlFor="email">Email</Label>
           <Input
@@ -73,8 +73,15 @@ export function LoginForm({ redirect }: { redirect?: string | null }) {
             onChange={(e) => setPassword(e.target.value)}
           />
         </div>
-        {error && <p className="text-sm text-destructive">{error}</p>}
-        <Button type="submit" className="w-full" disabled={isLoading}>
+        {error && (
+          <p
+            role="alert"
+            className="rounded-md border border-destructive/25 bg-destructive/[0.06] px-3 py-2 text-[13px] text-destructive"
+          >
+            {error}
+          </p>
+        )}
+        <Button type="submit" size="lg" className="w-full" disabled={isLoading}>
           {isLoading ? "Signing in…" : "Sign in"}
         </Button>
       </form>

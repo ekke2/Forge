@@ -5,6 +5,7 @@ import { z } from "zod";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import { getGitHubSource } from "@/lib/github/source";
+import { resolveProjectGitHubToken } from "@/lib/github/token";
 import type { GitHubIssue } from "@/lib/github/types";
 import { toJson } from "@/lib/json";
 import {
@@ -71,6 +72,11 @@ export async function createIssueAction(
     project: ctx.project,
     admin,
     viewerLogin: ctx.user.profile?.github_username ?? null,
+    token: await resolveProjectGitHubToken({
+      project: ctx.project,
+      actingUserId: ctx.user.id,
+      admin,
+    }),
   });
 
   // 1) Write to GitHub first. Only on success do we touch our cache.
@@ -218,6 +224,11 @@ export async function updateIssueAction(
     project: ctx.project,
     admin,
     viewerLogin: ctx.user.profile?.github_username ?? null,
+    token: await resolveProjectGitHubToken({
+      project: ctx.project,
+      actingUserId: ctx.user.id,
+      admin,
+    }),
   });
 
   let issue: GitHubIssue;

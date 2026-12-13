@@ -3,6 +3,7 @@ import { cache } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/database.types";
+import { getStoredGitHubToken } from "@/lib/github/token";
 
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
 export type ProjectRow = Database["public"]["Tables"]["projects"]["Row"];
@@ -35,11 +36,18 @@ export async function requireUser(): Promise<SessionUser> {
   return user;
 }
 
-/** The GitHub provider token for the current session, if the user linked GitHub. */
+/**
+ * The current user's GitHub token, if they linked GitHub. The session only
+ * carries `provider_token` straight after OAuth, so fall back to the copy the
+ * callback stored.
+ */
 export async function getGitHubToken(): Promise<string | null> {
   const supabase = await createClient();
   const { data } = await supabase.auth.getSession();
-  return data.session?.provider_token ?? null;
+  if (data.session?.provider_token) return data.session.provider_token;
+  const user = await getSessionUser();
+  if (!user) return null;
+  return getStoredGitHubToken(user.id);
 }
 
 export interface ProjectAccess {

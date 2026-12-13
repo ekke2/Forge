@@ -4,13 +4,12 @@ import type { Database } from "@/lib/database.types";
 import type { GitHubSource } from "@/lib/github/types";
 import { MockGitHubSource } from "@/lib/github/mock/source";
 import { OctokitGitHubSource } from "@/lib/github/octokit-source";
+import { isLiveProject } from "@/lib/github/token";
 
 type ProjectRow = Database["public"]["Tables"]["projects"]["Row"];
 
 function mode(project?: Pick<ProjectRow, "github_mode">): "mock" | "live" {
-  const env = process.env.GITHUB_MODE;
-  if (project?.github_mode === "live" || env === "live") return "live";
-  return "mock";
+  return isLiveProject(project) ? "live" : "mock";
 }
 
 interface ProjectSourceArgs {

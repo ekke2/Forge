@@ -6,6 +6,7 @@ import { requireProjectAccess, getSessionUser } from "@/lib/auth";
 import { getPull } from "@/lib/data/pulls";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getGitHubSource } from "@/lib/github/source";
+import { resolveProjectGitHubToken } from "@/lib/github/token";
 import type { GitHubDiffFile } from "@/lib/github/types";
 import { PageBody } from "@/components/page-header";
 import { Markdown } from "@/components/markdown";
@@ -48,10 +49,16 @@ export default async function PullDetailPage({
 
   let diff: GitHubDiffFile[] = [];
   try {
+    const admin = createAdminClient();
     const source = getGitHubSource({
       project,
-      admin: createAdminClient(),
+      admin,
       viewerLogin: user?.profile?.github_username ?? null,
+      token: await resolveProjectGitHubToken({
+        project,
+        actingUserId: user?.id,
+        admin,
+      }),
     });
     diff = await source.getPullDiff(number);
   } catch {

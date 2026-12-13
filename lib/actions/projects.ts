@@ -78,6 +78,7 @@ export async function createProjectAction(
       projectId: project.id,
       trigger: "initial",
       viewerLogin: user.profile?.github_username ?? null,
+      actingUserId: user.id,
     });
   } catch {
     // The project still exists; the connect screen will surface the failed run
@@ -98,6 +99,7 @@ export async function syncProjectAction(
     projectId,
     trigger: "manual",
     viewerLogin: ctx.user.profile?.github_username ?? null,
+    actingUserId: ctx.user.id,
   });
 
   revalidatePath(`/app/${ctx.project.slug}`, "layout");

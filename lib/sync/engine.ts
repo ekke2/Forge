@@ -1,6 +1,7 @@
 import "server-only";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getGitHubSource } from "@/lib/github/source";
+import { resolveProjectGitHubToken } from "@/lib/github/token";
 import type { Database } from "@/lib/database.types";
 import type {
   GitHubCommit,
@@ -40,8 +41,10 @@ export async function runSync(params: {
   projectId: string;
   trigger?: Trigger;
   viewerLogin?: string | null;
+  /** User whose GitHub token to prefer; falls back to the project owner's. */
+  actingUserId?: string | null;
 }): Promise<SyncResult> {
-  const { projectId, trigger = "manual", viewerLogin } = params;
+  const { projectId, trigger = "manual", viewerLogin, actingUserId } = params;
   const admin = createAdminClient();
   const startedAt = Date.now();
 
@@ -67,7 +70,12 @@ export async function runSync(params: {
     .eq("id", projectId);
 
   try {
-    const source = getGitHubSource({ project, admin, viewerLogin });
+    const token = await resolveProjectGitHubToken({
+      project,
+      actingUserId,
+      admin,
+    });
+    const source = getGitHubSource({ project, admin, viewerLogin, token });
 
     const [repo, issues, pulls, reviews, commits] = await Promise.all([
       source.getRepo(),

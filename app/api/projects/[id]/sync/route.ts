@@ -22,6 +22,7 @@ export async function POST(
     projectId: id,
     trigger: "manual",
     viewerLogin: ctx.user.profile?.github_username ?? null,
+    actingUserId: ctx.user.id,
   });
 
   return NextResponse.json(result, { status: result.ok ? 200 : 502 });

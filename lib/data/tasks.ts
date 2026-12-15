@@ -66,11 +66,13 @@ export async function getMyQueue(params: {
   // Forge-native tasks assigned to me.
   const { data: tasks } = await supabase
     .from("app_tasks")
-    .select("*, expectation:work_expectations!work_expectations_task_id_fkey(status, due_date, acknowledged_at, done_at)")
+    .select("*, expectations:work_expectations!work_expectations_task_id_fkey(stage_id, status, due_date, acknowledged_at, done_at)")
     .eq("assignee_id", params.userId);
   for (const t of tasks ?? []) {
     const project = projects.find((p) => p.id === t.project_id);
     if (!project) continue;
+    // A task has one expectation per stage; show the one for the stage it is in now.
+    const expectation = (t.expectations ?? []).find((x) => x.stage_id === t.stage_id) ?? null;
     items.push({
       kind: "forge_task",
       id: t.id,
@@ -83,12 +85,12 @@ export async function getMyQueue(params: {
       dueDate: t.due_date,
       projectSlug: project.slug,
       projectName: project.name,
-      expectation: t.expectation
+      expectation: expectation
         ? {
-            status: t.expectation.status,
-            dueDate: t.expectation.due_date,
-            acknowledged: !!t.expectation.acknowledged_at,
-            done: !!t.expectation.done_at,
+            status: expectation.status,
+            dueDate: expectation.due_date,
+            acknowledged: !!expectation.acknowledged_at,
+            done: !!expectation.done_at,
           }
         : null,
     });

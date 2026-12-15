@@ -10,6 +10,7 @@ import {
 import { OpenToPickUpList } from "@/components/tasks/team-work-controls";
 import { listProjectMembers } from "@/lib/data/projects";
 import { getExpectationsForTasks, listProjectTeams } from "@/lib/data/workspace";
+import { canManageStages, getHandoversForTasks, listProjectStages } from "@/lib/data/stages";
 import { PageHeader, PageBody } from "@/components/page-header";
 import { QueueItemRow } from "@/components/tasks/queue-item-row";
 import { TaskManager } from "@/components/tasks/task-manager";
@@ -26,7 +27,7 @@ export default async function TasksPage({
   const { project } = await requireProjectAccess(slug);
   const user = await getSessionUser();
 
-  const [allQueue, tasks, members, teams, allPickUp] = await Promise.all([
+  const [allQueue, tasks, members, teams, allPickUp, stages, manageStages] = await Promise.all([
     getMyQueue({
       userId: user!.id,
       githubLogin: user?.profile?.github_username ?? null,
@@ -35,11 +36,14 @@ export default async function TasksPage({
     listProjectMembers(project.id),
     listProjectTeams(project.id, user!.id),
     getOpenToPickUp(user!.id),
+    listProjectStages(project.id),
+    canManageStages(project.id, user!.id),
   ]);
   const pickUp = allPickUp.filter((i) => i.projectSlug === slug);
-  const expectations = await getExpectationsForTasks(
-    tasks.filter((t) => t.team_id).map((t) => t.id),
-  );
+  const [expectations, handovers] = await Promise.all([
+    getExpectationsForTasks(tasks.filter((t) => t.team_id)),
+    getHandoversForTasks(project.id, tasks),
+  ]);
 
   const queue = allQueue.filter((i) => i.projectSlug === slug);
   const grouped = groupQueue(queue);
@@ -124,6 +128,9 @@ export default async function TasksPage({
             currentUserId={user!.id}
             teams={teams}
             expectations={expectations}
+            stages={stages}
+            handovers={handovers}
+            canManageStages={manageStages}
           />
         </div>
       </PageBody>

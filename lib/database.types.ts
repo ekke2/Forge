@@ -102,6 +102,8 @@ export type Database = {
       }
       app_tasks: {
         Row: {
+          stage_id: string | null
+          target_date: string | null
           claimed_at: string | null
           open_to_claim: boolean
           assignee_id: string | null
@@ -121,6 +123,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          stage_id?: string | null
+          target_date?: string | null
           claimed_at?: string | null
           open_to_claim?: boolean
           assignee_id?: string | null
@@ -140,6 +144,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          stage_id?: string | null
+          target_date?: string | null
           claimed_at?: string | null
           open_to_claim?: boolean
           assignee_id?: string | null
@@ -159,6 +165,13 @@ export type Database = {
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "app_tasks_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "project_stages"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "app_tasks_assignee_id_fkey"
             columns: ["assignee_id"]
@@ -385,6 +398,110 @@ export type Database = {
             foreignKeyName: "github_tokens_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      handovers: {
+        Row: {
+          checklist: string[]
+          created_at: string
+          from_assignee_id: string | null
+          from_stage_id: string
+          handed_by: string | null
+          id: string
+          kind: Database["public"]["Enums"]["handover_kind"]
+          note: string | null
+          project_id: string
+          responded_at: string | null
+          responded_by: string | null
+          response_reason: string | null
+          status: Database["public"]["Enums"]["handover_status"]
+          task_id: string
+          to_stage_id: string
+        }
+        Insert: {
+          checklist?: string[]
+          created_at?: string
+          from_assignee_id?: string | null
+          from_stage_id: string
+          handed_by?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["handover_kind"]
+          note?: string | null
+          project_id?: string
+          responded_at?: string | null
+          responded_by?: string | null
+          response_reason?: string | null
+          status?: Database["public"]["Enums"]["handover_status"]
+          task_id: string
+          to_stage_id: string
+        }
+        Update: {
+          checklist?: string[]
+          created_at?: string
+          from_assignee_id?: string | null
+          from_stage_id?: string
+          handed_by?: string | null
+          id?: string
+          kind?: Database["public"]["Enums"]["handover_kind"]
+          note?: string | null
+          project_id?: string
+          responded_at?: string | null
+          responded_by?: string | null
+          response_reason?: string | null
+          status?: Database["public"]["Enums"]["handover_status"]
+          task_id?: string
+          to_stage_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "handovers_from_stage_id_fkey"
+            columns: ["from_stage_id"]
+            isOneToOne: false
+            referencedRelation: "project_stages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "handovers_to_stage_id_fkey"
+            columns: ["to_stage_id"]
+            isOneToOne: false
+            referencedRelation: "project_stages"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "handovers_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "app_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "handovers_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "handovers_handed_by_fkey"
+            columns: ["handed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "handovers_from_assignee_id_fkey"
+            columns: ["from_assignee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "handovers_responded_by_fkey"
+            columns: ["responded_by"]
+            isOneToOne: false
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -702,6 +819,51 @@ export type Database = {
           },
         ]
       }
+      project_stages: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          position: number
+          project_id: string
+          team_id: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          position?: number
+          project_id: string
+          team_id: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          position?: number
+          project_id?: string
+          team_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "project_stages_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "project_stages_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       projects: {
         Row: {
           created_at: string
@@ -930,6 +1092,7 @@ export type Database = {
       }
       status_events: {
         Row: {
+          stage_id: string | null
           changed_at: string
           changed_by: string | null
           from_status: Database["public"]["Enums"]["workflow_status"] | null
@@ -940,6 +1103,7 @@ export type Database = {
           to_status: Database["public"]["Enums"]["workflow_status"]
         }
         Insert: {
+          stage_id?: string | null
           changed_at?: string
           changed_by?: string | null
           from_status?: Database["public"]["Enums"]["workflow_status"] | null
@@ -950,6 +1114,7 @@ export type Database = {
           to_status: Database["public"]["Enums"]["workflow_status"]
         }
         Update: {
+          stage_id?: string | null
           changed_at?: string
           changed_by?: string | null
           from_status?: Database["public"]["Enums"]["workflow_status"] | null
@@ -960,6 +1125,13 @@ export type Database = {
           to_status?: Database["public"]["Enums"]["workflow_status"]
         }
         Relationships: [
+          {
+            foreignKeyName: "status_events_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "project_stages"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "status_events_changed_by_fkey"
             columns: ["changed_by"]
@@ -1149,6 +1321,7 @@ export type Database = {
       }
       work_expectations: {
         Row: {
+          stage_id: string | null
           issue_workflow_id: string | null
           acknowledged_at: string | null
           assignee_id: string | null
@@ -1176,6 +1349,7 @@ export type Database = {
           waived_reason: string | null
         }
         Insert: {
+          stage_id?: string | null
           issue_workflow_id?: string | null
           acknowledged_at?: string | null
           assignee_id?: string | null
@@ -1203,6 +1377,7 @@ export type Database = {
           waived_reason?: string | null
         }
         Update: {
+          stage_id?: string | null
           issue_workflow_id?: string | null
           acknowledged_at?: string | null
           assignee_id?: string | null
@@ -1231,6 +1406,13 @@ export type Database = {
         }
         Relationships: [
           {
+            foreignKeyName: "work_expectations_stage_id_fkey"
+            columns: ["stage_id"]
+            isOneToOne: false
+            referencedRelation: "project_stages"
+            referencedColumns: ["id"]
+          },
+          {
             foreignKeyName: "work_expectations_issue_workflow_id_fkey"
             columns: ["issue_workflow_id"]
             isOneToOne: true
@@ -1240,7 +1422,7 @@ export type Database = {
           {
             foreignKeyName: "work_expectations_task_id_fkey"
             columns: ["task_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "app_tasks"
             referencedColumns: ["id"]
           },
@@ -1353,6 +1535,8 @@ export type Database = {
     Enums: {
       activity_source: "github" | "forge"
       expectation_status: "open" | "overdue" | "met" | "waived"
+      handover_kind: "forward" | "send_back"
+      handover_status: "pending" | "accepted" | "declined" | "cancelled"
       issue_state: "open" | "closed"
       member_role: "owner" | "admin" | "member" | "viewer"
       pr_state: "open" | "closed" | "merged"
@@ -1496,6 +1680,8 @@ export const Constants = {
     Enums: {
       activity_source: ["github", "forge"],
       expectation_status: ["open", "overdue", "met", "waived"],
+      handover_kind: ["forward", "send_back"],
+      handover_status: ["pending", "accepted", "declined", "cancelled"],
       issue_state: ["open", "closed"],
       member_role: ["owner", "admin", "member", "viewer"],
       pr_state: ["open", "closed", "merged"],

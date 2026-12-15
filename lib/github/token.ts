@@ -29,17 +29,101 @@ export async function saveGitHubToken(
   if (error) throw new Error(`Could not store GitHub token: ${error.message}`);
 }
 
-/** The stored GitHub token for a user, or null. Service-role read. */
+/**
+ * GitHub user access tokens from an OAuth app with token expiration turned on
+ * last eight hours; the refresh token lasts six months and rotates on use.
+ * Refresh a little early so a sync never starts with a token about to lapse.
+ */
+const ACCESS_TOKEN_TTL_MS = 8 * 60 * 60 * 1000;
+const REFRESH_MARGIN_MS = 30 * 60 * 1000;
+
+interface StoredToken {
+  access_token: string;
+  refresh_token: string | null;
+  updated_at: string;
+}
+
+function isStale(row: StoredToken) {
+  const age = Date.now() - new Date(row.updated_at).getTime();
+  return age > ACCESS_TOKEN_TTL_MS - REFRESH_MARGIN_MS;
+}
+
+/**
+ * Swap a refresh token for a new access + refresh token pair and store both.
+ * Returns null when GitHub refuses (e.g. bad_refresh_token): the user then has
+ * to sign in with GitHub again.
+ */
+async function refreshGitHubToken(
+  userId: string,
+  refreshToken: string,
+  admin: Admin,
+): Promise<string | null> {
+  const clientId = process.env.GITHUB_CLIENT_ID;
+  const clientSecret = process.env.GITHUB_CLIENT_SECRET;
+  if (!clientId || !clientSecret) {
+    console.error(
+      "[github/token] GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET not set; cannot refresh",
+    );
+    return null;
+  }
+
+  const res = await fetch("https://github.com/login/oauth/access_token", {
+    method: "POST",
+    headers: {
+      Accept: "application/json",
+      "Content-Type": "application/x-www-form-urlencoded",
+    },
+    body: new URLSearchParams({
+      client_id: clientId,
+      client_secret: clientSecret,
+      grant_type: "refresh_token",
+      refresh_token: refreshToken,
+    }),
+    cache: "no-store",
+  });
+
+  const body = (await res.json().catch(() => ({}))) as {
+    access_token?: string;
+    refresh_token?: string;
+    error?: string;
+  };
+  if (!res.ok || !body.access_token) {
+    console.error(
+      "[github/token] refresh failed:",
+      body.error ?? `HTTP ${res.status}`,
+    );
+    return null;
+  }
+
+  await saveGitHubToken(
+    userId,
+    body.access_token,
+    body.refresh_token ?? refreshToken,
+    admin,
+  );
+  return body.access_token;
+}
+
+/**
+ * The GitHub token for a user, refreshed first when it is close to expiry.
+ * Service-role read. Null when the user never linked GitHub.
+ */
 export async function getStoredGitHubToken(
   userId: string,
   admin: Admin = createAdminClient(),
 ): Promise<string | null> {
   const { data } = await admin
     .from("github_tokens")
-    .select("access_token")
+    .select("access_token, refresh_token, updated_at")
     .eq("user_id", userId)
     .maybeSingle();
-  return data?.access_token ?? null;
+  if (!data) return null;
+
+  if (data.refresh_token && isStale(data)) {
+    const fresh = await refreshGitHubToken(userId, data.refresh_token, admin);
+    if (fresh) return fresh;
+  }
+  return data.access_token;
 }
 
 /**

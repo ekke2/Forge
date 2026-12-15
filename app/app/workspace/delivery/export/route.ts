@@ -2,6 +2,8 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSessionUser } from "@/lib/auth";
 import { listMyWorkspaces } from "@/lib/data/workspace";
 import { getDeliveryData, type DeliveryData, type KpiTotals } from "@/lib/data/kpis";
+import { REPORT_STATUS_LABEL } from "@/lib/report-status";
+import { buildXlsx, type XlsxSheet } from "@/lib/xlsx";
 
 type Cell = string | number | null;
 
@@ -49,7 +51,19 @@ function build(view: string, d: DeliveryData): { headers: string[]; rows: Cell[]
       };
     case "teams":
       return {
-        headers: ["Team", "Lead", "Works in code", "Work limit", "Needs attention", ...totalsHeaders, ...d.weeks.map((w) => `Finished week of ${w}`)],
+        headers: [
+          "Team",
+          "Lead",
+          "Works in code",
+          "Work limit",
+          "Needs attention",
+          ...totalsHeaders,
+          "Given a later date",
+          "Sent back to team",
+          "Last report status",
+          "Last report week",
+          ...d.weeks.map((w) => `Finished week of ${w}`),
+        ],
         rows: d.teams.map((t) => [
           t.name,
           t.lead?.name ?? null,
@@ -57,6 +71,10 @@ function build(view: string, d: DeliveryData): { headers: string[]; rows: Cell[]
           t.wipLimit,
           t.riskReasons.join("; ") || null,
           ...totalsCells(t.totals),
+          t.extended,
+          t.sentBack,
+          t.latestReport ? REPORT_STATUS_LABEL[t.latestReport.status] : null,
+          t.latestReport?.periodStart ?? null,
           ...t.weekly,
         ]),
       };
@@ -91,6 +109,65 @@ function build(view: string, d: DeliveryData): { headers: string[]; rows: Cell[]
           c.stageDays,
         ]),
       };
+    case "reports":
+      return {
+        headers: [
+          "Team",
+          "Week starting",
+          "Week ending",
+          "Status",
+          "Comment",
+          "Sent by",
+          "Sent at",
+          "Finished",
+          "Due dates",
+          "Met on time",
+          "Missed",
+          "On time %",
+          "Overdue at report",
+          "Open at report",
+          "Given a later date",
+          "Sent back to team",
+          "Sent back by team",
+        ],
+        rows: d.reports.map((r) => [
+          r.teamName,
+          r.periodStart,
+          r.periodEnd,
+          REPORT_STATUS_LABEL[r.status],
+          r.comment,
+          r.submittedBy?.name ?? null,
+          r.submittedAt,
+          r.numbers.done,
+          r.numbers.due,
+          r.numbers.metOnTime,
+          r.numbers.missed,
+          rate(r.numbers.onTimeRate),
+          r.numbers.overdueNow,
+          r.numbers.openNow,
+          r.numbers.extended,
+          r.numbers.sentBackToTeam,
+          r.numbers.sentBackByTeam,
+        ]),
+      };
+    case "summary":
+      return {
+        headers: ["Measure", "Value"],
+        rows: [
+          ["Workspace", d.workspace.name],
+          ["Period", `${d.range.from} to ${d.range.to}`],
+          ["Numbers updated", d.updatedAt],
+          ["On time %", rate(d.totals.onTimeRate)],
+          ["Due dates", d.totals.due],
+          ["Met on time", d.totals.onTime],
+          ["Overdue now", d.totals.overdueNow],
+          ["Finished", d.totals.done],
+          ["Median days to finish", d.totals.cycleDays],
+          ["Open now", d.totals.openNow],
+          ["In progress now", d.totals.inProgressNow],
+          ["Teams needing attention", d.teamsAtRisk],
+        ],
+      };
     default:
       return null;
   }
@@ -102,12 +179,43 @@ export async function GET(request: NextRequest) {
 
   const params = request.nextUrl.searchParams;
   const view = params.get("view") ?? "";
+  const format = params.get("format") === "xlsx" ? "xlsx" : "csv";
   const mine = await listMyWorkspaces(user.id);
   const current = mine.find((m) => m.workspace.id === params.get("w"));
   if (!current) return NextResponse.json({ error: "Workspace not found." }, { status: 404 });
 
   // Runs under the user's own session, so they only get what they may see.
   const data = await getDeliveryData(current.workspace.id, user.id, params.get("range") ?? undefined);
+
+  if (data && format === "xlsx") {
+    // Every view the caller can see, one sheet each.
+    const sheets: [string, string][] = [
+      ["summary", "Summary"],
+      ["projects", "Projects"],
+      ["teams", "Teams"],
+      ["reports", "Team reports"],
+      ["people", data.scope === "person" ? "Your numbers" : "People"],
+      ["stages", "Time per stage"],
+      ["overdue", "Overdue now"],
+      ["completed", "Finished work"],
+    ];
+    const book: XlsxSheet[] = [];
+    for (const [key, name] of sheets) {
+      if (key === "projects" && data.projects.length === 0) continue;
+      if ((key === "teams" || key === "reports") && data.teams.length === 0) continue;
+      const t = build(key, data);
+      if (t) book.push({ name, headers: t.headers, rows: t.rows });
+    }
+    const name = `forge-delivery-${data.range.from}-to-${data.range.to}.xlsx`;
+    return new NextResponse(Buffer.from(buildXlsx(book)), {
+      headers: {
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": `attachment; filename="${name}"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
+
   const table = data ? build(view, data) : null;
   if (!data || !table) return NextResponse.json({ error: "Unknown export." }, { status: 400 });
 

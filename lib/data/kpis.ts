@@ -7,6 +7,7 @@ import {
   type WorkspaceDetail,
   type WorkspaceRole,
 } from "@/lib/data/workspace";
+import { listWorkspaceReports, type TeamReport } from "@/lib/data/reports";
 
 type KpiRow = Database["public"]["Tables"]["kpi_daily"]["Row"];
 
@@ -109,6 +110,12 @@ export interface DeliveryTeam {
   overLimit: number;
   atRisk: boolean;
   riskReasons: string[];
+  /** Due dates in the period that were moved to a later date. */
+  extended: number;
+  /** Work sent back to this team from a later stage in the period. */
+  sentBack: number;
+  /** The newest weekly report the lead sent, if any. */
+  latestReport: Pick<TeamReport, "status" | "periodStart" | "submittedAt"> | null;
 }
 
 export interface DeliveryPerson extends PersonRef {
@@ -168,6 +175,8 @@ export interface DeliveryData {
   stages: DeliveryStage[];
   overdue: OverdueItem[];
   completed: CompletedItem[];
+  /** Weekly team reports for the teams shown, newest first. */
+  reports: TeamReport[];
 }
 
 // ---------------------------------------------------------------------------
@@ -567,6 +576,57 @@ export async function getDeliveryData(
     });
   }
 
+  // --- Later dates and work sent back, per team -------------------------------
+  type ExtExp = {
+    project_id: string;
+    assignee_id: string | null;
+    stage_id: string | null;
+    task: { team_id: string | null } | null;
+    issue: { team_id: string | null } | null;
+  };
+  const extendedExps = projectIds.length
+    ? await fetchAll<ExtExp>((a, b) =>
+        supabase
+          .from("work_expectations")
+          .select(
+            "project_id, assignee_id, stage_id, task:app_tasks!work_expectations_task_id_fkey(team_id), issue:issue_workflow!work_expectations_issue_workflow_id_fkey(team_id)",
+          )
+          .in("project_id", projectIds)
+          .neq("status", "waived")
+          .gt("extension_count", 0)
+          .gte("original_due_date", range.from)
+          .lte("original_due_date", range.to)
+          .range(a, b) as unknown as PromiseLike<{ data: ExtExp[] | null; error: unknown }>,
+      )
+    : [];
+  const extendedByTeam = new Map<string, number>();
+  for (const x of extendedExps) {
+    const stage = x.stage_id ? stageById.get(x.stage_id) : undefined;
+    const teamId = x.task ? stage?.team_id ?? x.task.team_id : x.issue?.team_id ?? null;
+    if (!teamId || !inScope(x.project_id, teamId, x.assignee_id)) continue;
+    extendedByTeam.set(teamId, (extendedByTeam.get(teamId) ?? 0) + 1);
+  }
+
+  const sendBacks = projectIds.length
+    ? await fetchAll<{ project_id: string; to_stage_id: string }>((a, b) =>
+        supabase
+          .from("handovers")
+          .select("project_id, to_stage_id")
+          .in("project_id", projectIds)
+          .eq("kind", "send_back")
+          .in("status", ["pending", "accepted"])
+          .gte("created_at", `${range.from}T00:00:00Z`)
+          .lt("created_at", new Date(new Date(`${range.to}T00:00:00Z`).getTime() + DAY_MS).toISOString())
+          .range(a, b),
+      )
+    : [];
+  const sentBackByTeam = new Map<string, number>();
+  for (const h of sendBacks) {
+    const teamId = stageById.get(h.to_stage_id)?.team_id;
+    if (!teamId || !inScope(h.project_id, teamId, null)) continue;
+    sentBackByTeam.set(teamId, (sentBackByTeam.get(teamId) ?? 0) + 1);
+  }
+
   // --- Assemble -------------------------------------------------------------
   const projects: DeliveryProject[] =
     scope === "manager"
@@ -606,6 +666,13 @@ export async function getDeliveryData(
     .filter((p) => scope !== "person" || p.id === userId)
     .sort((a, b) => a.name.localeCompare(b.name));
 
+  // Reports the caller may read, for the teams shown. The newest is first.
+  const shownTeams = new Set(teamList.map((t) => t.id));
+  const previousWeek = isoDay(new Date(new Date(`${weekStart(today)}T00:00:00Z`).getTime() - 7 * DAY_MS));
+  const teamReports = shownTeams.size
+    ? (await listWorkspaceReports(workspaceId, range.from, range.to)).filter((r) => shownTeams.has(r.teamId))
+    : [];
+
   const teams: DeliveryTeam[] = teamList.map((t) => {
     const s = byTeam.get(t.id);
     const totals = toTotals(s?.b ?? emptyBucket());
@@ -624,6 +691,10 @@ export async function getDeliveryData(
       reasons.push(`on time ${Math.round(totals.onTimeRate * 100)}%`);
     }
     if (overLimit > 0) reasons.push(`${overLimit} over the work limit`);
+    const latest = teamReports.find((r) => r.teamId === t.id) ?? null;
+    if (latest && latest.status === "off_track" && latest.periodStart >= previousWeek) {
+      reasons.push("lead reports off track");
+    }
     return {
       id: t.id,
       name: t.name,
@@ -635,6 +706,11 @@ export async function getDeliveryData(
       overLimit,
       atRisk: reasons.length > 0,
       riskReasons: reasons,
+      extended: extendedByTeam.get(t.id) ?? 0,
+      sentBack: sentBackByTeam.get(t.id) ?? 0,
+      latestReport: latest
+        ? { status: latest.status, periodStart: latest.periodStart, submittedAt: latest.submittedAt }
+        : null,
     };
   });
 
@@ -653,5 +729,6 @@ export async function getDeliveryData(
     stages,
     overdue,
     completed: completed.sort((a, b) => b.doneAt.localeCompare(a.doneAt)),
+    reports: teamReports,
   };
 }

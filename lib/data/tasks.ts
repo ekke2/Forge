@@ -35,6 +35,13 @@ export interface QueueItem {
   dueDate: string | null;
   projectSlug: string;
   projectName: string;
+  /** Set when a team lead put an expectation on this task. */
+  expectation?: {
+    status: "open" | "overdue" | "met" | "waived";
+    dueDate: string;
+    acknowledged: boolean;
+    done: boolean;
+  } | null;
 }
 
 /**
@@ -59,7 +66,7 @@ export async function getMyQueue(params: {
   // Forge-native tasks assigned to me.
   const { data: tasks } = await supabase
     .from("app_tasks")
-    .select("*")
+    .select("*, expectation:work_expectations!work_expectations_task_id_fkey(status, due_date, acknowledged_at, done_at)")
     .eq("assignee_id", params.userId);
   for (const t of tasks ?? []) {
     const project = projects.find((p) => p.id === t.project_id);
@@ -76,6 +83,14 @@ export async function getMyQueue(params: {
       dueDate: t.due_date,
       projectSlug: project.slug,
       projectName: project.name,
+      expectation: t.expectation
+        ? {
+            status: t.expectation.status,
+            dueDate: t.expectation.due_date,
+            acknowledged: !!t.expectation.acknowledged_at,
+            done: !!t.expectation.done_at,
+          }
+        : null,
     });
   }
 

@@ -114,6 +114,7 @@ export type Database = {
           priority: Database["public"]["Enums"]["task_priority"]
           project_id: string
           status: Database["public"]["Enums"]["workflow_status"]
+          team_id: string | null
           title: string
           updated_at: string
         }
@@ -130,6 +131,7 @@ export type Database = {
           priority?: Database["public"]["Enums"]["task_priority"]
           project_id: string
           status?: Database["public"]["Enums"]["workflow_status"]
+          team_id?: string | null
           title: string
           updated_at?: string
         }
@@ -146,6 +148,7 @@ export type Database = {
           priority?: Database["public"]["Enums"]["task_priority"]
           project_id?: string
           status?: Database["public"]["Enums"]["workflow_status"]
+          team_id?: string | null
           title?: string
           updated_at?: string
         }
@@ -272,6 +275,44 @@ export type Database = {
             columns: ["project_id"]
             isOneToOne: false
             referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      expectation_conditions: {
+        Row: {
+          body: string
+          created_at: string
+          expectation_id: string
+          id: string
+          position: number
+          ticked_at: string | null
+          ticked_by: string | null
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          expectation_id: string
+          id?: string
+          position?: number
+          ticked_at?: string | null
+          ticked_by?: string | null
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          expectation_id?: string
+          id?: string
+          position?: number
+          ticked_at?: string | null
+          ticked_by?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expectation_conditions_expectation_id_fkey"
+            columns: ["expectation_id"]
+            isOneToOne: false
+            referencedRelation: "work_expectations"
             referencedColumns: ["id"]
           },
         ]
@@ -651,6 +692,7 @@ export type Database = {
           sync_error: string | null
           sync_status: Database["public"]["Enums"]["sync_state"]
           updated_at: string
+          workspace_id: string
         }
         Insert: {
           created_at?: string
@@ -673,6 +715,7 @@ export type Database = {
           sync_error?: string | null
           sync_status?: Database["public"]["Enums"]["sync_state"]
           updated_at?: string
+          workspace_id?: string
         }
         Update: {
           created_at?: string
@@ -695,6 +738,7 @@ export type Database = {
           sync_error?: string | null
           sync_status?: Database["public"]["Enums"]["sync_state"]
           updated_at?: string
+          workspace_id?: string
         }
         Relationships: [
           {
@@ -804,6 +848,54 @@ export type Database = {
           },
         ]
       }
+      role_changes: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          from_role: string | null
+          id: string
+          team_id: string | null
+          to_role: string | null
+          user_id: string | null
+          workspace_id: string
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          from_role?: string | null
+          id?: string
+          team_id?: string | null
+          to_role?: string | null
+          user_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          from_role?: string | null
+          id?: string
+          team_id?: string | null
+          to_role?: string | null
+          user_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "role_changes_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "role_changes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       status_events: {
         Row: {
           changed_at: string
@@ -903,6 +995,312 @@ export type Database = {
           },
         ]
       }
+      team_members: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["team_role"]
+          team_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["team_role"]
+          team_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["team_role"]
+          team_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_members_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_projects: {
+        Row: {
+          created_at: string
+          project_id: string
+          team_id: string
+        }
+        Insert: {
+          created_at?: string
+          project_id: string
+          team_id: string
+        }
+        Update: {
+          created_at?: string
+          project_id?: string
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_projects_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_projects_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      teams: {
+        Row: {
+          created_at: string
+          id: string
+          name: string
+          reports_to_id: string | null
+          updated_at: string
+          wip_limit: number
+          works_in_code: boolean
+          workspace_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          name: string
+          reports_to_id?: string | null
+          updated_at?: string
+          wip_limit?: number
+          works_in_code?: boolean
+          workspace_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          name?: string
+          reports_to_id?: string | null
+          updated_at?: string
+          wip_limit?: number
+          works_in_code?: boolean
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teams_reports_to_id_fkey"
+            columns: ["reports_to_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teams_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      work_expectations: {
+        Row: {
+          acknowledged_at: string | null
+          assignee_id: string | null
+          concern: string | null
+          concern_at: string | null
+          created_at: string
+          done_at: string | null
+          due_date: string
+          extended_late: boolean
+          extension_count: number
+          extension_request_reason: string | null
+          extension_requested_at: string | null
+          extension_requested_date: string | null
+          id: string
+          last_extension_reason: string | null
+          met_at: string | null
+          original_due_date: string
+          project_id: string
+          set_by: string | null
+          signed_off_at: string | null
+          signed_off_by: string | null
+          status: Database["public"]["Enums"]["expectation_status"]
+          task_id: string
+          updated_at: string
+          waived_reason: string | null
+        }
+        Insert: {
+          acknowledged_at?: string | null
+          assignee_id?: string | null
+          concern?: string | null
+          concern_at?: string | null
+          created_at?: string
+          done_at?: string | null
+          due_date: string
+          extended_late?: boolean
+          extension_count?: number
+          extension_request_reason?: string | null
+          extension_requested_at?: string | null
+          extension_requested_date?: string | null
+          id?: string
+          last_extension_reason?: string | null
+          met_at?: string | null
+          original_due_date?: string
+          project_id: string
+          set_by?: string | null
+          signed_off_at?: string | null
+          signed_off_by?: string | null
+          status?: Database["public"]["Enums"]["expectation_status"]
+          task_id: string
+          updated_at?: string
+          waived_reason?: string | null
+        }
+        Update: {
+          acknowledged_at?: string | null
+          assignee_id?: string | null
+          concern?: string | null
+          concern_at?: string | null
+          created_at?: string
+          done_at?: string | null
+          due_date?: string
+          extended_late?: boolean
+          extension_count?: number
+          extension_request_reason?: string | null
+          extension_requested_at?: string | null
+          extension_requested_date?: string | null
+          id?: string
+          last_extension_reason?: string | null
+          met_at?: string | null
+          original_due_date?: string
+          project_id?: string
+          set_by?: string | null
+          signed_off_at?: string | null
+          signed_off_by?: string | null
+          status?: Database["public"]["Enums"]["expectation_status"]
+          task_id?: string
+          updated_at?: string
+          waived_reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "work_expectations_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: true
+            referencedRelation: "app_tasks"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_expectations_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "work_expectations_assignee_id_fkey"
+            columns: ["assignee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspace_members: {
+        Row: {
+          can_connect_projects: boolean | null
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["workspace_role"]
+          user_id: string
+          workspace_id: string
+        }
+        Insert: {
+          can_connect_projects?: boolean | null
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["workspace_role"]
+          user_id: string
+          workspace_id: string
+        }
+        Update: {
+          can_connect_projects?: boolean | null
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["workspace_role"]
+          user_id?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspace_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "workspace_members_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      workspaces: {
+        Row: {
+          created_at: string
+          id: string
+          leads_can_connect: boolean
+          name: string
+          owner_id: string | null
+          pms_can_connect: boolean
+          setup_completed_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          leads_can_connect?: boolean
+          name: string
+          owner_id?: string | null
+          pms_can_connect?: boolean
+          setup_completed_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          leads_can_connect?: boolean
+          name?: string
+          owner_id?: string | null
+          pms_can_connect?: boolean
+          setup_completed_at?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "workspaces_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -912,15 +1310,18 @@ export type Database = {
     }
     Enums: {
       activity_source: "github" | "forge"
+      expectation_status: "open" | "overdue" | "met" | "waived"
       issue_state: "open" | "closed"
       member_role: "owner" | "admin" | "member" | "viewer"
       pr_state: "open" | "closed" | "merged"
       project_plan: "free" | "team"
       sync_run_status: "running" | "success" | "error"
       sync_state: "idle" | "syncing" | "error"
+      team_role: "lead" | "developer"
       sync_trigger: "initial" | "manual" | "scheduled"
       task_priority: "none" | "low" | "medium" | "high" | "urgent"
       workflow_status: "todo" | "in_progress" | "in_review" | "done"
+      workspace_role: "admin" | "project_manager" | "member" | "viewer"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1052,15 +1453,18 @@ export const Constants = {
   public: {
     Enums: {
       activity_source: ["github", "forge"],
+      expectation_status: ["open", "overdue", "met", "waived"],
       issue_state: ["open", "closed"],
       member_role: ["owner", "admin", "member", "viewer"],
       pr_state: ["open", "closed", "merged"],
       project_plan: ["free", "team"],
       sync_run_status: ["running", "success", "error"],
       sync_state: ["idle", "syncing", "error"],
+      team_role: ["lead", "developer"],
       sync_trigger: ["initial", "manual", "scheduled"],
       task_priority: ["none", "low", "medium", "high", "urgent"],
       workflow_status: ["todo", "in_progress", "in_review", "done"],
+      workspace_role: ["admin", "project_manager", "member", "viewer"],
     },
   },
 } as const

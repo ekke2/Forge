@@ -571,6 +571,10 @@ begin
   ) then
     raise exception 'That project is in another workspace.';
   end if;
+  -- Teams are a Team plan feature: link them only to Team plan projects.
+  if not exists (select 1 from public.projects p where p.id = new.project_id and p.plan = 'team') then
+    raise exception 'Teams can only work on projects on the Team plan.';
+  end if;
   return new;
 end;
 $$;

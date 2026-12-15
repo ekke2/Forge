@@ -7,6 +7,7 @@ import {
   groupQueue,
 } from "@/lib/data/tasks";
 import { listProjectMembers } from "@/lib/data/projects";
+import { getExpectationsForTasks, listProjectTeams } from "@/lib/data/workspace";
 import { PageHeader, PageBody } from "@/components/page-header";
 import { QueueItemRow } from "@/components/tasks/queue-item-row";
 import { TaskManager } from "@/components/tasks/task-manager";
@@ -23,14 +24,18 @@ export default async function TasksPage({
   const { project } = await requireProjectAccess(slug);
   const user = await getSessionUser();
 
-  const [allQueue, tasks, members] = await Promise.all([
+  const [allQueue, tasks, members, teams] = await Promise.all([
     getMyQueue({
       userId: user!.id,
       githubLogin: user?.profile?.github_username ?? null,
     }),
     listAppTasks(project.id),
     listProjectMembers(project.id),
+    listProjectTeams(project.id, user!.id),
   ]);
+  const expectations = await getExpectationsForTasks(
+    tasks.filter((t) => t.team_id).map((t) => t.id),
+  );
 
   const queue = allQueue.filter((i) => i.projectSlug === slug);
   const grouped = groupQueue(queue);
@@ -99,6 +104,8 @@ export default async function TasksPage({
             tasks={tasks}
             members={memberOptions}
             currentUserId={user!.id}
+            teams={teams}
+            expectations={expectations}
           />
         </div>
       </PageBody>

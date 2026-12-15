@@ -47,7 +47,8 @@ export function ExpectationDialog({
   currentUserId,
 }: {
   projectId: string;
-  task: { id: string; title: string; status: string; assigneeId: string | null };
+  /** For a GitHub issue, id is the issue's workflow id and kind is "issue". */
+  task: { id: string; title: string; status: string; assigneeId: string | null; kind?: "task" | "issue" };
   expectation: ExpectationView | null;
   canLead: boolean;
   currentUserId: string;
@@ -117,7 +118,12 @@ export function ExpectationDialog({
             busy={busy}
             onSubmit={(dueDate, conditions) =>
               run(
-                () => setExpectationAction({ taskId: task.id, projectId, dueDate, conditions }),
+                () =>
+                  setExpectationAction(
+                    task.kind === "issue"
+                      ? { issueWorkflowId: task.id, projectId, dueDate, conditions }
+                      : { taskId: task.id, projectId, dueDate, conditions },
+                  ),
                 "Expectation set",
               )
             }
@@ -240,7 +246,7 @@ export function ExpectationDialog({
                       disabled={busy || task.status !== "done" || !allTicked}
                       title={
                         task.status !== "done"
-                          ? "The task needs to be done first."
+                          ? "This needs to be done first."
                           : !allTicked
                             ? "Every condition needs to be ticked first."
                             : undefined

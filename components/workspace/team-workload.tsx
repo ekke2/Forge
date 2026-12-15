@@ -7,7 +7,7 @@ import type { TeamWorkload } from "@/lib/data/workspace";
 
 /** Read-only team view: who carries what, and which expectations are open. */
 export function TeamWorkloadPanel({ workload }: { workload: TeamWorkload }) {
-  const { team, rows, expectations, unassigned } = workload;
+  const { team, rows, expectations, unassigned, openToPickUp } = workload;
   const overdue = expectations.filter((x) => x.status === "overdue").length;
   const awaitingAck = expectations.filter((x) => !x.acknowledged).length;
   const awaitingSignOff = expectations.filter((x) => x.done).length;
@@ -24,8 +24,10 @@ export function TeamWorkloadPanel({ workload }: { workload: TeamWorkload }) {
       <section className="rounded-lg border border-border bg-card p-5 shadow-xs">
         <h2 className="text-sm font-semibold text-foreground">Workload</h2>
         <p className="mt-0.5 text-xs text-muted-foreground">
-          Open tasks per person against the team&apos;s limit of {team.wipLimit} in progress.
-          {unassigned > 0 && ` ${unassigned} open ${unassigned === 1 ? "task has" : "tasks have"} nobody assigned.`}
+          Unfinished tasks and issues per person, against the team&apos;s limit of {team.wipLimit}. Nobody can
+          pick up more work once they reach it.
+          {unassigned > 0 && ` ${unassigned} unfinished ${unassigned === 1 ? "item has" : "items have"} nobody assigned`}
+          {unassigned > 0 && (openToPickUp > 0 ? `, ${openToPickUp} of them open to pick up.` : ".")}
         </p>
         {rows.length === 0 ? (
           <p className="py-6 text-center text-sm text-muted-foreground">Nobody on this team yet.</p>
@@ -34,8 +36,8 @@ export function TeamWorkloadPanel({ workload }: { workload: TeamWorkload }) {
             <thead>
               <tr className="text-left text-xs text-muted-foreground">
                 <th className="pb-2 font-medium">Person</th>
+                <th className="pb-2 font-medium">Unfinished</th>
                 <th className="pb-2 font-medium">In progress</th>
-                <th className="pb-2 font-medium">Open</th>
                 <th className="pb-2 font-medium">Overdue</th>
                 <th className="pb-2 font-medium">Not acknowledged</th>
               </tr>
@@ -53,10 +55,10 @@ export function TeamWorkloadPanel({ workload }: { workload: TeamWorkload }) {
                       {r.role === "lead" && <Badge variant="muted">Lead</Badge>}
                     </span>
                   </td>
-                  <td className={cn("py-2", r.inProgress > team.wipLimit && "font-medium text-destructive")}>
-                    {r.inProgress} / {team.wipLimit}
+                  <td className={cn("py-2", r.open > team.wipLimit && "font-medium text-destructive")}>
+                    {r.open} / {team.wipLimit}
                   </td>
-                  <td className="py-2">{r.open}</td>
+                  <td className="py-2">{r.inProgress}</td>
                   <td className={cn("py-2", r.overdue > 0 && "font-medium text-destructive")}>{r.overdue}</td>
                   <td className="py-2">{r.awaitingAck}</td>
                 </tr>
@@ -75,7 +77,7 @@ export function TeamWorkloadPanel({ workload }: { workload: TeamWorkload }) {
             {expectations.map((x) => (
               <li key={x.id} className="flex flex-wrap items-center gap-2 py-2.5 text-sm">
                 <Link
-                  href={`/app/${x.projectSlug}/tasks`}
+                  href={`/app/${x.projectSlug}${x.href}`}
                   className="min-w-0 flex-1 truncate font-medium text-foreground hover:underline"
                 >
                   {x.taskTitle}

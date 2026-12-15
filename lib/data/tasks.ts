@@ -94,14 +94,27 @@ export async function getMyQueue(params: {
     });
   }
 
-  // GitHub issues assigned to me (from the cache; GitHub stays authoritative).
-  if (params.githubLogin) {
+  // GitHub issues assigned to me, on GitHub or by my team in Forge.
+  const { data: forgeIssues } = await supabase
+    .from("issue_workflow")
+    .select("project_id, issue_number, expectation:work_expectations!work_expectations_issue_workflow_id_fkey(status, due_date, acknowledged_at, done_at)")
+    .eq("assignee_id", params.userId);
+  const forgeAssigned = new Map(
+    (forgeIssues ?? []).map((w) => [`${w.project_id}#${w.issue_number}`, w] as const),
+  );
+  const forgeProjects = new Set((forgeIssues ?? []).map((w) => w.project_id));
+
+  if (params.githubLogin || forgeAssigned.size > 0) {
     for (const project of projects) {
-      const issues = await listIssues(project.id, {
-        state: "all",
-        assignee: params.githubLogin,
-      });
+      if (!params.githubLogin && !forgeProjects.has(project.id)) continue;
+      const all = await listIssues(project.id, { state: "all" });
+      const issues = all.filter(
+        (i) =>
+          forgeAssigned.has(`${project.id}#${i.number}`) ||
+          (params.githubLogin && i.assignees.some((a) => a.login === params.githubLogin)),
+      );
       for (const issue of issues) {
+        const x = forgeAssigned.get(`${project.id}#${issue.number}`)?.expectation;
         items.push({
           kind: "github_issue",
           id: `${project.slug}#${issue.number}`,
@@ -111,15 +124,118 @@ export async function getMyQueue(params: {
           priority: issue.priority,
           githubState: issue.githubState,
           url: `/app/${project.slug}/issues/${issue.number}`,
-          dueDate: null,
+          dueDate: x?.due_date ?? null,
           projectSlug: project.slug,
           projectName: project.name,
+          expectation: x
+            ? {
+                status: x.status,
+                dueDate: x.due_date,
+                acknowledged: !!x.acknowledged_at,
+                done: !!x.done_at,
+              }
+            : null,
         });
       }
     }
   }
 
   return items;
+}
+
+export interface PickUpItem {
+  kind: QueueKind;
+  /** Task id, or the issue's workflow id. */
+  id: string;
+  title: string;
+  ref: string | null;
+  priority: TaskPriority;
+  url: string;
+  projectSlug: string;
+  projectName: string;
+  teamName: string;
+}
+
+/** Unassigned work my teams' leads opened for us to pick up. */
+export async function getOpenToPickUp(userId: string): Promise<PickUpItem[]> {
+  const supabase = await createClient();
+  const { data: mine } = await supabase
+    .from("team_members")
+    .select("team:teams(id, name)")
+    .eq("user_id", userId);
+  const teams = (mine ?? [])
+    .map((m) => m.team as { id: string; name: string } | null)
+    .filter(Boolean) as { id: string; name: string }[];
+  if (teams.length === 0) return [];
+  const teamName = new Map(teams.map((t) => [t.id, t.name]));
+  const teamIds = teams.map((t) => t.id);
+
+  const [{ data: tasks }, { data: issues }, { data: memberships }] = await Promise.all([
+    supabase
+      .from("app_tasks")
+      .select("id, title, priority, project_id, team_id")
+      .in("team_id", teamIds)
+      .eq("open_to_claim", true)
+      .is("assignee_id", null)
+      .neq("status", "done"),
+    supabase
+      .from("issue_workflow")
+      .select("id, issue_number, priority, project_id, team_id")
+      .in("team_id", teamIds)
+      .eq("open_to_claim", true)
+      .is("assignee_id", null)
+      .neq("status", "done"),
+    supabase.from("project_members").select("project:projects(id, slug, name)"),
+  ]);
+  const projects = new Map(
+    ((memberships ?? []).map((m) => m.project).filter(Boolean) as { id: string; slug: string; name: string }[]).map(
+      (p) => [p.id, p] as const,
+    ),
+  );
+
+  const titles = new Map<string, string>();
+  if ((issues ?? []).length > 0) {
+    const { data: cached } = await supabase
+      .from("issues_cache")
+      .select("project_id, number, title")
+      .in("project_id", [...new Set(issues!.map((i) => i.project_id))])
+      .in("number", [...new Set(issues!.map((i) => i.issue_number))]);
+    for (const c of cached ?? []) titles.set(`${c.project_id}#${c.number}`, c.title);
+  }
+
+  const out: PickUpItem[] = [];
+  for (const t of tasks ?? []) {
+    const p = projects.get(t.project_id);
+    if (!p || !t.team_id) continue;
+    out.push({
+      kind: "forge_task",
+      id: t.id,
+      title: t.title,
+      ref: null,
+      priority: t.priority,
+      url: `/app/${p.slug}/tasks#${t.id}`,
+      projectSlug: p.slug,
+      projectName: p.name,
+      teamName: teamName.get(t.team_id) ?? "Team",
+    });
+  }
+  for (const i of issues ?? []) {
+    const p = projects.get(i.project_id);
+    if (!p || !i.team_id) continue;
+    out.push({
+      kind: "github_issue",
+      id: i.id,
+      title: titles.get(`${i.project_id}#${i.issue_number}`) ?? `Issue #${i.issue_number}`,
+      ref: `#${i.issue_number}`,
+      priority: i.priority,
+      url: `/app/${p.slug}/issues/${i.issue_number}`,
+      projectSlug: p.slug,
+      projectName: p.name,
+      teamName: teamName.get(i.team_id) ?? "Team",
+    });
+  }
+  const rank = ["none", "low", "medium", "high", "urgent"];
+  return out.sort((a, b) => rank.indexOf(b.priority) - rank.indexOf(a.priority));
 }
 
 export interface GroupedQueue {

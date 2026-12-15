@@ -39,6 +39,12 @@ export interface IssueView {
   priority: TaskPriority;
   position: number;
   hasExplicitWorkflow: boolean;
+  /** Forge's own team work on the issue (Step 2). */
+  workflowId: string | null;
+  teamId: string | null;
+  forgeAssigneeId: string | null;
+  openToClaim: boolean;
+  claimed: boolean;
   linkedPr: { number: number; state: string; title: string } | null;
 }
 
@@ -73,6 +79,11 @@ function toView(
     priority: workflow?.priority ?? "none",
     position: workflow?.position ?? issue.number,
     hasExplicitWorkflow: Boolean(workflow),
+    workflowId: workflow?.id ?? null,
+    teamId: workflow?.team_id ?? null,
+    forgeAssigneeId: workflow?.assignee_id ?? null,
+    openToClaim: workflow?.open_to_claim ?? false,
+    claimed: Boolean(workflow?.claimed_at),
     linkedPr,
   };
 }

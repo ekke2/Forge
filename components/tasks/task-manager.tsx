@@ -40,6 +40,12 @@ import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { ExpectationDialog, ExpectationFields } from "@/components/tasks/expectation-dialog";
 import { useProject } from "@/components/project/project-context";
+import {
+  HandBackButton,
+  LeadTaskMenu,
+  OpenToPickUpBadge,
+  PickUpButton,
+} from "@/components/tasks/team-work-controls";
 
 interface Member {
   id: string;
@@ -117,6 +123,9 @@ export function TaskManager({
             // Team tasks: only the lead moves them around; the assignee moves the status.
             const canSetStatus = canEdit && (!t.team_id || leads || t.assignee_id === currentUserId);
             const canDelete = canEdit && (!t.team_id || leads);
+            const openForTeam = !!t.team_id && t.open_to_claim && !t.assignee_id;
+            const canPickUp = canEdit && openForTeam && !!team?.memberIds.includes(currentUserId);
+            const canHandBack = canEdit && !!t.team_id && !leads && t.assignee_id === currentUserId && !!t.claimed_at;
             return (
             <div
               key={t.id}
@@ -146,11 +155,14 @@ export function TaskManager({
                   currentUserId={currentUserId}
                 />
               )}
+              {openForTeam && <OpenToPickUpBadge />}
               {t.assignee && (
                 <span className="hidden text-2xs text-muted-foreground sm:inline">
                   {t.assignee.display_name}
                 </span>
               )}
+              {canPickUp && <PickUpButton projectId={projectId} kind="task" id={t.id} />}
+              {canHandBack && <HandBackButton projectId={projectId} kind="task" id={t.id} />}
               <Select
                 value={t.status}
                 onValueChange={(v) => setStatus(t.id, v as WorkflowStatus)}
@@ -169,6 +181,15 @@ export function TaskManager({
                   ))}
                 </SelectContent>
               </Select>
+              {canEdit && leads && team && (
+                <LeadTaskMenu
+                  projectId={projectId}
+                  taskId={t.id}
+                  assigneeId={t.assignee_id}
+                  openToClaim={t.open_to_claim}
+                  people={members.filter((m) => team.memberIds.includes(m.id))}
+                />
+              )}
               {canDelete && (
                 <Button
                   variant="ghost"
@@ -208,6 +229,7 @@ function NewTaskDialog({
 }) {
   const [teamId, setTeamId] = useState("none");
   const [withExpectation, setWithExpectation] = useState(false);
+  const [openToClaim, setOpenToClaim] = useState(false);
   const [dueDate, setDueDate] = useState("");
   const [conditions, setConditions] = useState("");
   const team = teams.find((t) => t.id === teamId);
@@ -238,8 +260,14 @@ function NewTaskDialog({
       description: description.trim() || undefined,
       priority: priority as "none",
       status: "todo",
-      assigneeId: assigneeId && assignable.some((m) => m.id === assigneeId) ? assigneeId : null,
+      assigneeId:
+        team && openToClaim
+          ? null
+          : assigneeId && assignable.some((m) => m.id === assigneeId)
+            ? assigneeId
+            : null,
       teamId: team?.id ?? null,
+      openToClaim: !!team && openToClaim,
       expectation: team && withExpectation ? { dueDate, conditions: lines } : null,
     });
     setSaving(false);
@@ -248,6 +276,7 @@ function NewTaskDialog({
       setTitle("");
       setDescription("");
       setWithExpectation(false);
+      setOpenToClaim(false);
       setDueDate("");
       setConditions("");
       onOpenChange(false);
@@ -305,7 +334,11 @@ function NewTaskDialog({
             </div>
             <div className="space-y-1.5">
               <Label>Assignee</Label>
-              <Select value={assigneeId} onValueChange={setAssigneeId}>
+              <Select
+                value={team && openToClaim ? "" : assigneeId}
+                onValueChange={setAssigneeId}
+                disabled={!!team && openToClaim}
+              >
                 <SelectTrigger>
                   <SelectValue placeholder="Unassigned" />
                 </SelectTrigger>
@@ -346,6 +379,10 @@ function NewTaskDialog({
           )}
           {team && (
             <div className="space-y-3 rounded-md border border-border p-3">
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox checked={openToClaim} onCheckedChange={(v) => setOpenToClaim(v === true)} />
+                Leave it open for someone on the team to pick up
+              </label>
               <label className="flex items-center gap-2 text-sm">
                 <Checkbox
                   checked={withExpectation}

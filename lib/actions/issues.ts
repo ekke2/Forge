@@ -177,7 +177,10 @@ export async function setIssueWorkflowAction(
     },
     { onConflict: "project_id,issue_number" },
   );
-  if (error) return fail("unknown", error.message);
+  if (error) {
+    if (error.code === "42501" || error.code === "P0001") return fail("forbidden", error.message);
+    return fail("unknown", error.message);
+  }
 
   if (parsed.data.status && parsed.data.status !== existing?.status) {
     const admin = createAdminClient();
@@ -248,10 +251,11 @@ export async function updateIssueAction(
   await writeIssueToCache(projectId, issue);
 
   // Keep GitHub state authoritative on the board: a closed issue is Done.
+  // It runs as the server because the issue is already closed on GitHub,
+  // whoever on the team closed it.
   if (parsed.data.state) {
-    const supabase = await createClient();
     if (parsed.data.state === "closed") {
-      await supabase.from("issue_workflow").upsert(
+      await admin.from("issue_workflow").upsert(
         {
           project_id: projectId,
           issue_number: issueNumber,

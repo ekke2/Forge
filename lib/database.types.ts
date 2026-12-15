@@ -102,6 +102,8 @@ export type Database = {
       }
       app_tasks: {
         Row: {
+          claimed_at: string | null
+          open_to_claim: boolean
           assignee_id: string | null
           completed_at: string | null
           created_at: string
@@ -119,6 +121,8 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          claimed_at?: string | null
+          open_to_claim?: boolean
           assignee_id?: string | null
           completed_at?: string | null
           created_at?: string
@@ -136,6 +140,8 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          claimed_at?: string | null
+          open_to_claim?: boolean
           assignee_id?: string | null
           completed_at?: string | null
           created_at?: string
@@ -386,16 +392,24 @@ export type Database = {
       }
       issue_workflow: {
         Row: {
+          assignee_id: string | null
+          claimed_at: string | null
           id: string
           issue_number: number
+          open_to_claim: boolean
           position: number
           priority: Database["public"]["Enums"]["task_priority"]
           project_id: string
           status: Database["public"]["Enums"]["workflow_status"]
+          team_id: string | null
           updated_at: string
           updated_by: string | null
         }
         Insert: {
+          assignee_id?: string | null
+          claimed_at?: string | null
+          open_to_claim?: boolean
+          team_id?: string | null
           id?: string
           issue_number: number
           position?: number
@@ -406,6 +420,10 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          assignee_id?: string | null
+          claimed_at?: string | null
+          open_to_claim?: boolean
+          team_id?: string | null
           id?: string
           issue_number?: number
           position?: number
@@ -416,6 +434,20 @@ export type Database = {
           updated_by?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "issue_workflow_assignee_id_fkey"
+            columns: ["assignee_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "issue_workflow_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "issue_workflow_project_id_fkey"
             columns: ["project_id"]
@@ -1117,6 +1149,7 @@ export type Database = {
       }
       work_expectations: {
         Row: {
+          issue_workflow_id: string | null
           acknowledged_at: string | null
           assignee_id: string | null
           concern: string | null
@@ -1138,11 +1171,12 @@ export type Database = {
           signed_off_at: string | null
           signed_off_by: string | null
           status: Database["public"]["Enums"]["expectation_status"]
-          task_id: string
+          task_id: string | null
           updated_at: string
           waived_reason: string | null
         }
         Insert: {
+          issue_workflow_id?: string | null
           acknowledged_at?: string | null
           assignee_id?: string | null
           concern?: string | null
@@ -1164,11 +1198,12 @@ export type Database = {
           signed_off_at?: string | null
           signed_off_by?: string | null
           status?: Database["public"]["Enums"]["expectation_status"]
-          task_id: string
+          task_id?: string | null
           updated_at?: string
           waived_reason?: string | null
         }
         Update: {
+          issue_workflow_id?: string | null
           acknowledged_at?: string | null
           assignee_id?: string | null
           concern?: string | null
@@ -1190,11 +1225,18 @@ export type Database = {
           signed_off_at?: string | null
           signed_off_by?: string | null
           status?: Database["public"]["Enums"]["expectation_status"]
-          task_id?: string
+          task_id?: string | null
           updated_at?: string
           waived_reason?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "work_expectations_issue_workflow_id_fkey"
+            columns: ["issue_workflow_id"]
+            isOneToOne: true
+            referencedRelation: "issue_workflow"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "work_expectations_task_id_fkey"
             columns: ["task_id"]

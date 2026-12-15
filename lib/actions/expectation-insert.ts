@@ -6,15 +6,22 @@ import { fail, type ActionResult } from "@/lib/actions/util";
 /** Shared with task creation. Runs as the signed-in user. */
 export async function insertExpectation(
   supabase: Awaited<ReturnType<typeof createClient>>,
-  input: { taskId: string; projectId: string; dueDate: string; conditions: string[] },
+  input: {
+    taskId?: string | null;
+    issueWorkflowId?: string | null;
+    projectId: string;
+    dueDate: string;
+    conditions: string[];
+  },
 ): Promise<ActionResult> {
   const { data, error } = await supabase
     .from("work_expectations")
     .insert({
-      task_id: input.taskId,
+      task_id: input.taskId ?? null,
+      issue_workflow_id: input.taskId ? null : input.issueWorkflowId ?? null,
       project_id: input.projectId,
       due_date: input.dueDate,
-      // Filled in by the database from the task.
+      // Filled in by the database.
       original_due_date: input.dueDate,
     })
     .select("id")
@@ -35,8 +42,8 @@ export async function insertExpectation(
 function insertFail(error: { code?: string; message: string } | null, fallback: string): ActionResult<never> {
   if (!error) return fail("unknown", fallback);
   if (/row-level security/i.test(error.message)) {
-    return fail("forbidden", "Only the team lead or an admin can set expectations on this task.");
+    return fail("forbidden", "Only the team lead or an admin can set expectations on this work.");
   }
-  if (error.code === "23505") return fail("validation", "This task already has an expectation.");
+  if (error.code === "23505") return fail("validation", "This already has an expectation.");
   return fail(error.code === "42501" ? "forbidden" : "validation", error.message || fallback);
 }

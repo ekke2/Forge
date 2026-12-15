@@ -7,7 +7,7 @@ import {
   GitPullRequest,
   MessagesSquare,
 } from "lucide-react";
-import { requireProjectAccess } from "@/lib/auth";
+import { getSessionUser, requireProjectAccess } from "@/lib/auth";
 import { getIssue } from "@/lib/data/issues";
 import { listIssueMessages } from "@/lib/data/messages";
 import { createClient } from "@/lib/supabase/server";
@@ -24,6 +24,10 @@ import { DataOrigin } from "@/components/data-origin";
 import { IssueWorkflowControls } from "@/components/issue/issue-workflow-controls";
 import { MessageThread } from "@/components/messages/message-thread";
 import { shortSha } from "@/lib/format";
+import { listProjectMembers } from "@/lib/data/projects";
+import { getExpectationForIssue, listProjectTeams } from "@/lib/data/workspace";
+import { IssueTeamControls } from "@/components/tasks/team-work-controls";
+import { ExpectationDialog } from "@/components/tasks/expectation-dialog";
 
 export async function generateMetadata({
   params,
@@ -60,6 +64,22 @@ export default async function IssueDetailPage({
     project.plan === "team"
       ? await listIssueMessages(project.id, number)
       : [];
+
+  // Team work on the issue (only when teams work on this project).
+  const user = await getSessionUser();
+  const teams = user ? await listProjectTeams(project.id, user.id) : [];
+  const [members, expectation] =
+    teams.length > 0
+      ? await Promise.all([
+          listProjectMembers(project.id),
+          issue.workflowId && issue.teamId ? getExpectationForIssue(issue.workflowId) : Promise.resolve(null),
+        ])
+      : [[], null];
+  const memberOptions = members.map((m) => ({
+    id: m.user_id,
+    name: m.profile?.display_name ?? m.profile?.github_username ?? "Member",
+  }));
+  const issueTeam = teams.find((t) => t.id === issue.teamId);
 
   return (
     <>
@@ -194,6 +214,41 @@ export default async function IssueDetailPage({
               githubState={issue.githubState}
               canEdit={role !== "viewer"}
             />
+
+            {user && teams.length > 0 && (
+              <SidebarBlock label="Team work">
+                <IssueTeamControls
+                  projectId={project.id}
+                  issueNumber={number}
+                  workflowId={issue.workflowId}
+                  teamId={issue.teamId}
+                  assigneeId={issue.forgeAssigneeId}
+                  openToClaim={issue.openToClaim}
+                  claimed={issue.claimed}
+                  teams={teams}
+                  members={memberOptions}
+                  currentUserId={user.id}
+                  canEdit={role !== "viewer"}
+                />
+                {issue.workflowId && issueTeam && (expectation || issueTeam.canLead) && (
+                  <div className="mt-3">
+                    <ExpectationDialog
+                      projectId={project.id}
+                      task={{
+                        id: issue.workflowId,
+                        title: `#${issue.number} ${issue.title}`,
+                        status: issue.workflowStatus,
+                        assigneeId: issue.forgeAssigneeId,
+                        kind: "issue",
+                      }}
+                      expectation={expectation}
+                      canLead={issueTeam.canLead}
+                      currentUserId={user.id}
+                    />
+                  </div>
+                )}
+              </SidebarBlock>
+            )}
 
             <SidebarBlock label="Assignees">
               {issue.assignees.length ? (

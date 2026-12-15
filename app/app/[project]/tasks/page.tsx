@@ -1,11 +1,13 @@
 import type { Metadata } from "next";
-import { CheckCircle2, Sun, ArrowRight, Clock } from "lucide-react";
+import { CheckCircle2, Sun, ArrowRight, Clock, Hand } from "lucide-react";
 import { requireProjectAccess, getSessionUser } from "@/lib/auth";
 import {
   listAppTasks,
   getMyQueue,
+  getOpenToPickUp,
   groupQueue,
 } from "@/lib/data/tasks";
+import { OpenToPickUpList } from "@/components/tasks/team-work-controls";
 import { listProjectMembers } from "@/lib/data/projects";
 import { getExpectationsForTasks, listProjectTeams } from "@/lib/data/workspace";
 import { PageHeader, PageBody } from "@/components/page-header";
@@ -24,7 +26,7 @@ export default async function TasksPage({
   const { project } = await requireProjectAccess(slug);
   const user = await getSessionUser();
 
-  const [allQueue, tasks, members, teams] = await Promise.all([
+  const [allQueue, tasks, members, teams, allPickUp] = await Promise.all([
     getMyQueue({
       userId: user!.id,
       githubLogin: user?.profile?.github_username ?? null,
@@ -32,7 +34,9 @@ export default async function TasksPage({
     listAppTasks(project.id),
     listProjectMembers(project.id),
     listProjectTeams(project.id, user!.id),
+    getOpenToPickUp(user!.id),
   ]);
+  const pickUp = allPickUp.filter((i) => i.projectSlug === slug);
   const expectations = await getExpectationsForTasks(
     tasks.filter((t) => t.team_id).map((t) => t.id),
   );
@@ -83,6 +87,20 @@ export default async function TasksPage({
               items={grouped.waiting}
             />
           </div>
+        )}
+
+        {pickUp.length > 0 && (
+          <section>
+            <h2 className="mb-3 flex items-center gap-2 text-sm font-semibold text-foreground">
+              <Hand className="h-4 w-4 text-clay" />
+              Open to pick up
+              <span className="rounded bg-card px-1.5 font-mono text-[11px] font-normal tabular-nums text-muted-foreground ring-1 ring-inset ring-border">
+                {pickUp.length}
+              </span>
+              <span className="text-xs font-normal text-subtle">Your team lead opened these for anyone on the team</span>
+            </h2>
+            <OpenToPickUpList items={pickUp} projectId={project.id} />
+          </section>
         )}
 
         {grouped.done.length > 0 && (

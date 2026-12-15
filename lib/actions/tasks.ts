@@ -25,6 +25,8 @@ const createSchema = z.object({
   linkedIssueNumber: z.number().int().positive().nullable().optional(),
   dueDate: z.string().nullable().optional(),
   teamId: z.string().uuid().nullable().optional(),
+  /** Team tasks only: leave unassigned for someone on the team to pick up. */
+  openToClaim: z.boolean().optional(),
   expectation: z
     .object({
       dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date for the expectation."),
@@ -55,10 +57,11 @@ export async function createTaskAction(
       description: parsed.data.description ?? null,
       status: parsed.data.status,
       priority: parsed.data.priority,
-      assignee_id: parsed.data.assigneeId ?? null,
+      assignee_id: parsed.data.teamId && parsed.data.openToClaim ? null : parsed.data.assigneeId ?? null,
       linked_issue_number: parsed.data.linkedIssueNumber ?? null,
       due_date: parsed.data.expectation?.dueDate ?? parsed.data.dueDate ?? null,
       team_id: parsed.data.teamId ?? null,
+      open_to_claim: !!parsed.data.teamId && !!parsed.data.openToClaim,
       creator_id: ctx.user.id,
       position: Date.now() % 1_000_000,
     })

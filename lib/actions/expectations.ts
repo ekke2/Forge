@@ -12,7 +12,7 @@ type ExpectationUpdate = Database["public"]["Tables"]["work_expectations"]["Upda
 
 /**
  * Work expectations: a due date plus up to five conditions that a team lead
- * sets on a team task. The database decides who may change what; these
+ * sets on a team task or team issue. The database decides who may change what; these
  * actions turn its messages into plain results.
  */
 
@@ -33,7 +33,7 @@ function dbFail(error: { code?: string; message: string } | null, fallback: stri
     return fail("forbidden", "You don't have permission to do that.");
   }
   if (error.code === "42501") return fail("forbidden", error.message);
-  if (error.code === "23505") return fail("validation", "This task already has an expectation.");
+  if (error.code === "23505") return fail("validation", "This already has an expectation.");
   if (error.code === "P0001") return fail("validation", error.message);
   return fail("unknown", error.message || fallback);
 }
@@ -57,9 +57,10 @@ async function update(expectationId: string, patch: ExpectationUpdate, fallback:
   return done();
 }
 
-/** Lead: set an expectation on a team task that doesn't have one yet. */
+/** Lead: set an expectation on a team task or team issue that doesn't have one yet. */
 export async function setExpectationAction(input: {
-  taskId: string;
+  taskId?: string | null;
+  issueWorkflowId?: string | null;
   projectId: string;
   dueDate: string;
   conditions: string[];
@@ -68,13 +69,15 @@ export async function setExpectationAction(input: {
   if (!s) return fail("unauthenticated", "Please sign in.");
   const parsed = z
     .object({
-      taskId: z.string().uuid(),
+      taskId: z.string().uuid().nullish(),
+      issueWorkflowId: z.string().uuid().nullish(),
       projectId: z.string().uuid(),
       dueDate: dateSchema,
       conditions: conditionsSchema,
     })
     .safeParse(input);
   if (!parsed.success) return fail("validation", parsed.error.issues[0]?.message ?? "Invalid expectation.");
+  if (!parsed.data.taskId === !parsed.data.issueWorkflowId) return fail("validation", "Invalid expectation.");
   return insertExpectation(s.supabase, parsed.data);
 }
 

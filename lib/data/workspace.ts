@@ -254,9 +254,25 @@ export async function getExpectationsForTasks(
   const out: Record<string, ExpectationView> = {};
   for (const x of (data ?? []) as ExpectationView[]) {
     x.conditions = [...(x.conditions ?? [])].sort((a, b) => a.position - b.position);
-    out[x.task_id] = x;
+    if (x.task_id) out[x.task_id] = x;
   }
   return out;
+}
+
+/** The expectation on a team issue, if the caller may see it. */
+export async function getExpectationForIssue(
+  issueWorkflowId: string,
+): Promise<ExpectationView | null> {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("work_expectations")
+    .select("*, conditions:expectation_conditions(*)")
+    .eq("issue_workflow_id", issueWorkflowId)
+    .maybeSingle();
+  if (!data) return null;
+  const x = data as ExpectationView;
+  x.conditions = [...(x.conditions ?? [])].sort((a, b) => a.position - b.position);
+  return x;
 }
 
 export interface TeamWorkloadRow extends PersonRef {
@@ -274,9 +290,13 @@ export interface TeamWorkload {
   isAdmin: boolean;
   rows: TeamWorkloadRow[];
   unassigned: number;
+  /** Unassigned work the lead opened for the team to pick up. */
+  openToPickUp: number;
   expectations: {
     id: string;
-    taskId: string;
+    kind: "task" | "issue";
+    /** Where the work is opened, relative to /app/{projectSlug}. */
+    href: string;
     taskTitle: string;
     projectSlug: string;
     assignee: PersonRef | null;
@@ -309,30 +329,64 @@ export async function getTeamWorkload(
   const isAdmin = detail.myRole === "admin";
   const canLead = isAdmin || summary.lead?.id === userId;
 
-  const { data: tasks } = await supabase
-    .from("app_tasks")
-    .select("id, title, status, assignee_id, project_id")
-    .eq("team_id", teamId)
-    .neq("status", "done");
-  const openTasks = tasks ?? [];
+  const [{ data: tasks }, { data: issues }] = await Promise.all([
+    supabase
+      .from("app_tasks")
+      .select("id, title, status, assignee_id, project_id, open_to_claim")
+      .eq("team_id", teamId)
+      .neq("status", "done"),
+    supabase
+      .from("issue_workflow")
+      .select("id, issue_number, status, assignee_id, project_id, open_to_claim")
+      .eq("team_id", teamId)
+      .neq("status", "done"),
+  ]);
+  // Tasks and issues count the same towards someone's load.
+  const openWork = [
+    ...(tasks ?? []).map((t) => ({ ...t, kind: "task" as const })),
+    ...(issues ?? []).map((i) => ({ ...i, kind: "issue" as const })),
+  ];
 
-  const { data: exps } = await supabase
-    .from("work_expectations")
-    .select("*, conditions:expectation_conditions(id, ticked_at), task:app_tasks!work_expectations_task_id_fkey!inner(id, title, status, team_id, project_id)")
-    .eq("task.team_id", teamId)
-    .in("status", ["open", "overdue"]);
-  const teamExps = ((exps ?? []) as (ExpectationRow & {
-    conditions: { id: string; ticked_at: string | null }[];
-    task: { id: string; title: string; status: string; team_id: string | null; project_id: string } | null;
+  type ExpWithConditions = ExpectationRow & { conditions: { id: string; ticked_at: string | null }[] };
+  const [{ data: taskExps }, { data: issueExps }] = await Promise.all([
+    supabase
+      .from("work_expectations")
+      .select("*, conditions:expectation_conditions(id, ticked_at), task:app_tasks!work_expectations_task_id_fkey!inner(id, title, status, team_id)")
+      .eq("task.team_id", teamId)
+      .in("status", ["open", "overdue"]),
+    supabase
+      .from("work_expectations")
+      .select("*, conditions:expectation_conditions(id, ticked_at), issue:issue_workflow!work_expectations_issue_workflow_id_fkey!inner(id, issue_number, status, team_id)")
+      .eq("issue.team_id", teamId)
+      .in("status", ["open", "overdue"]),
+  ]);
+  const teamTaskExps = ((taskExps ?? []) as (ExpWithConditions & {
+    task: { id: string; title: string; status: string; team_id: string | null } | null;
   })[]).filter((x) => x.task?.team_id === teamId);
+  const teamIssueExps = ((issueExps ?? []) as (ExpWithConditions & {
+    issue: { id: string; issue_number: number; status: string; team_id: string | null } | null;
+  })[]).filter((x) => x.issue?.team_id === teamId);
 
+  // Issue titles come from the GitHub mirror.
+  const issueKeys = teamIssueExps.map((x) => ({ project: x.project_id, number: x.issue!.issue_number }));
+  const issueTitles = new Map<string, string>();
+  if (issueKeys.length > 0) {
+    const { data: cached } = await supabase
+      .from("issues_cache")
+      .select("project_id, number, title")
+      .in("project_id", [...new Set(issueKeys.map((k) => k.project))])
+      .in("number", [...new Set(issueKeys.map((k) => k.number))]);
+    for (const c of cached ?? []) issueTitles.set(`${c.project_id}#${c.number}`, c.title);
+  }
+
+  const allExps = [...teamTaskExps, ...teamIssueExps];
   const members: { person: PersonRef; role: TeamRole }[] = [
     ...(summary.lead ? [{ person: summary.lead, role: "lead" as const }] : []),
     ...summary.developers.map((d) => ({ person: d, role: "developer" as const })),
   ];
   const rows: TeamWorkloadRow[] = members.map(({ person: p, role }) => {
-    const mine = openTasks.filter((t) => t.assignee_id === p.id);
-    const myExps = teamExps.filter((x) => x.assignee_id === p.id);
+    const mine = openWork.filter((t) => t.assignee_id === p.id);
+    const myExps = allExps.filter((x) => x.assignee_id === p.id);
     return {
       ...p,
       role,
@@ -345,28 +399,42 @@ export async function getTeamWorkload(
 
   const projectSlug = new Map(detail.projects.map((p) => [p.id, p.slug]));
   const people = new Map(detail.people.map((p) => [p.id, p as PersonRef]));
+  const common = (x: ExpWithConditions) => ({
+    id: x.id,
+    projectSlug: projectSlug.get(x.project_id) ?? "",
+    assignee: x.assignee_id ? people.get(x.assignee_id) ?? null : null,
+    dueDate: x.due_date,
+    status: x.status,
+    acknowledged: !!x.acknowledged_at,
+    extensionRequestedDate: x.extension_requested_date,
+    conditionsTotal: x.conditions.length,
+    conditionsTicked: x.conditions.filter((c) => c.ticked_at).length,
+  });
   return {
     team: summary,
     workspace: detail.workspace,
     canLead,
     isAdmin,
     rows,
-    unassigned: openTasks.filter((t) => !t.assignee_id).length,
-    expectations: teamExps
-      .map((x) => ({
-        id: x.id,
-        taskId: x.task_id,
+    unassigned: openWork.filter((t) => !t.assignee_id).length,
+    openToPickUp: openWork.filter((t) => !t.assignee_id && t.open_to_claim).length,
+    expectations: [
+      ...teamTaskExps.map((x) => ({
+        ...common(x),
+        kind: "task" as const,
+        href: "/tasks",
         taskTitle: x.task?.title ?? "Task",
-        projectSlug: projectSlug.get(x.project_id) ?? "",
-        assignee: x.assignee_id ? people.get(x.assignee_id) ?? null : null,
-        dueDate: x.due_date,
-        status: x.status,
-        acknowledged: !!x.acknowledged_at,
-        extensionRequestedDate: x.extension_requested_date,
-        conditionsTotal: x.conditions.length,
-        conditionsTicked: x.conditions.filter((c) => c.ticked_at).length,
         done: x.task?.status === "done",
-      }))
-      .sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
+      })),
+      ...teamIssueExps.map((x) => ({
+        ...common(x),
+        kind: "issue" as const,
+        href: `/issues/${x.issue!.issue_number}`,
+        taskTitle:
+          `#${x.issue!.issue_number} ` +
+          (issueTitles.get(`${x.project_id}#${x.issue!.issue_number}`) ?? "GitHub issue"),
+        done: x.issue?.status === "done",
+      })),
+    ].sort((a, b) => a.dueDate.localeCompare(b.dueDate)),
   };
 }

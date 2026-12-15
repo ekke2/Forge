@@ -1,6 +1,9 @@
 import type { Metadata } from "next";
 import { GitBranch, Github, RefreshCw } from "lucide-react";
-import { requireProjectAccess, canManage } from "@/lib/auth";
+import { requireProjectAccess, canManage, getSessionUser } from "@/lib/auth";
+import { canManageStages, listProjectStages } from "@/lib/data/stages";
+import { listProjectTeams } from "@/lib/data/workspace";
+import { StagesPanel } from "@/components/settings/stages-panel";
 import { listProjectMembers } from "@/lib/data/projects";
 import { createClient } from "@/lib/supabase/server";
 import { PageHeader, PageBody } from "@/components/page-header";
@@ -22,8 +25,9 @@ export default async function SettingsPage({
   const { project, role } = await requireProjectAccess(slug);
   const manage = canManage(role);
   const supabase = await createClient();
+  const user = await getSessionUser();
 
-  const [members, runsRes] = await Promise.all([
+  const [members, runsRes, stages, teams, manageStages] = await Promise.all([
     listProjectMembers(project.id),
     supabase
       .from("sync_runs")
@@ -31,6 +35,9 @@ export default async function SettingsPage({
       .eq("project_id", project.id)
       .order("started_at", { ascending: false })
       .limit(5),
+    listProjectStages(project.id),
+    listProjectTeams(project.id, user!.id),
+    canManageStages(project.id, user!.id),
   ]);
 
   return (
@@ -45,6 +52,13 @@ export default async function SettingsPage({
           name={project.name}
           description={project.description}
           canEdit={manage}
+        />
+
+        <StagesPanel
+          projectId={project.id}
+          stages={stages}
+          teams={teams.map((t) => ({ id: t.id, name: t.name }))}
+          canManage={manageStages && role !== "viewer"}
         />
 
         {/* Repository & sync */}

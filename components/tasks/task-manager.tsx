@@ -46,6 +46,19 @@ import {
   OpenToPickUpBadge,
   PickUpButton,
 } from "@/components/tasks/team-work-controls";
+import {
+  CreateIssueButton,
+  HandOverDialog,
+  HandoverNotes,
+  HandoversToAccept,
+  LinkedIssue,
+  PendingHandover,
+  SendBackDialog,
+  StageBadge,
+  TargetDate,
+  type IncomingHandover,
+} from "@/components/tasks/stage-controls";
+import type { ProjectStage, TaskHandovers } from "@/lib/data/stages";
 
 interface Member {
   id: string;
@@ -59,6 +72,9 @@ export function TaskManager({
   currentUserId,
   teams = [],
   expectations = {},
+  stages = [],
+  handovers = {},
+  canManageStages = false,
 }: {
   projectId: string;
   tasks: AppTaskView[];
@@ -68,8 +84,31 @@ export function TaskManager({
   teams?: ProjectTeam[];
   /** Expectations the viewer may see, keyed by task id. */
   expectations?: Record<string, ExpectationView>;
+  /** The project's stages in order. */
+  stages?: ProjectStage[];
+  /** Handover state, keyed by task id. */
+  handovers?: Record<string, TaskHandovers>;
+  /** Admin or project manager: may set the overall target date. */
+  canManageStages?: boolean;
 }) {
   const teamById = new Map(teams.map((t) => [t.id, t]));
+  const stageById = new Map(stages.map((s) => [s.id, s]));
+  const stageIndex = new Map(stages.map((s, i) => [s.id, i]));
+  const stageName = (id: string) => stageById.get(id)?.name ?? "another stage";
+  const { slug } = useProject();
+  const [stageFilter, setStageFilter] = useState("all");
+  const shown = stageFilter === "all" ? tasks : tasks.filter((t) => t.stage_id === stageFilter);
+
+  // Pending handovers into stages whose team the viewer leads.
+  const incoming: IncomingHandover[] = [];
+  for (const t of tasks) {
+    const pending = handovers[t.id]?.pending;
+    if (!pending) continue;
+    const to = stageById.get(pending.toStageId);
+    const from = stageById.get(pending.fromStageId);
+    if (!to || !from || !teamById.get(to.teamId)?.canLead) continue;
+    incoming.push({ handover: pending, taskTitle: t.title, fromStage: from, toStage: to });
+  }
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
@@ -90,12 +129,30 @@ export function TaskManager({
   }
 
   return (
-    <div>
-      <div className="mb-3 flex items-center justify-between">
+    <div className="space-y-8">
+      {canEdit && <HandoversToAccept projectId={projectId} items={incoming} />}
+      <div>
+      <div className="mb-3 flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-mono text-[10.5px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
           Forge tasks in this project
           <DataOrigin origin="forge" />
         </h2>
+        <div className="flex items-center gap-2">
+        {stages.length > 0 && (
+          <Select value={stageFilter} onValueChange={setStageFilter}>
+            <SelectTrigger className="h-8 w-40 text-xs" aria-label="Filter by stage">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All stages</SelectItem>
+              {stages.map((st) => (
+                <SelectItem key={st.id} value={st.id}>
+                  {st.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         {canEdit && (
           <NewTaskDialog
             open={open}
@@ -107,9 +164,10 @@ export function TaskManager({
             onCreated={() => startTransition(() => router.refresh())}
           />
         )}
+        </div>
       </div>
 
-      {tasks.length === 0 ? (
+      {shown.length === 0 ? (
         <EmptyState
           icon={ListChecks}
           title="No Forge tasks yet"
@@ -117,9 +175,20 @@ export function TaskManager({
         />
       ) : (
         <div className="list-surface shadow-xs">
-          {tasks.map((t) => {
+          {shown.map((t) => {
             const team = t.team_id ? teamById.get(t.team_id) : undefined;
             const leads = !!team?.canLead;
+            const stage = t.stage_id ? stageById.get(t.stage_id) : undefined;
+            const at = stage ? stageIndex.get(stage.id)! : -1;
+            const nextStage = stage ? stages[at + 1] : undefined;
+            const earlierStages = stage ? stages.slice(0, at).reverse() : [];
+            const h = handovers[t.id];
+            const pending = h?.pending ?? null;
+            const canHandOver =
+              canEdit && !!nextStage && !pending && t.status === "done" && (leads || t.assignee_id === currentUserId);
+            const canTakeBack = canEdit && !!pending && (pending.handedById === currentUserId || leads);
+            const canSendBack = canEdit && leads && earlierStages.length > 0 && !pending;
+            const canCreateIssue = canEdit && leads && !!stage?.worksInCode && !t.linked_issue_number;
             // Team tasks: only the lead moves them around; the assignee moves the status.
             const canSetStatus = canEdit && (!t.team_id || leads || t.assignee_id === currentUserId);
             const canDelete = canEdit && (!t.team_id || leads);
@@ -141,11 +210,23 @@ export function TaskManager({
                   </p>
                 )}
               </div>
-              {team && (
-                <Badge variant="outline" className="hidden sm:inline-flex">
-                  {team.name}
-                </Badge>
+              {t.linked_issue_number && <LinkedIssue slug={slug} number={t.linked_issue_number} />}
+              {stage ? (
+                <StageBadge stage={stage} />
+              ) : (
+                team && (
+                  <Badge variant="outline" className="hidden sm:inline-flex">
+                    {team.name}
+                  </Badge>
+                )
               )}
+              {stage && h && <HandoverNotes arrived={h.arrived} declined={h.declined} stageName={stageName} />}
+              <TargetDate
+                projectId={projectId}
+                taskId={t.id}
+                value={t.target_date}
+                canEdit={canEdit && canManageStages}
+              />
               {t.team_id && (
                 <ExpectationDialog
                   projectId={projectId}
@@ -163,10 +244,25 @@ export function TaskManager({
               )}
               {canPickUp && <PickUpButton projectId={projectId} kind="task" id={t.id} />}
               {canHandBack && <HandBackButton projectId={projectId} kind="task" id={t.id} />}
+              {canCreateIssue && <CreateIssueButton projectId={projectId} taskId={t.id} />}
+              {pending && (
+                <PendingHandover
+                  projectId={projectId}
+                  handover={pending}
+                  toStageName={stageName(pending.toStageId)}
+                  canTakeBack={canTakeBack}
+                />
+              )}
+              {canHandOver && nextStage && (
+                <HandOverDialog projectId={projectId} taskId={t.id} taskTitle={t.title} nextStage={nextStage} />
+              )}
+              {canSendBack && (
+                <SendBackDialog projectId={projectId} taskId={t.id} taskTitle={t.title} earlierStages={earlierStages} />
+              )}
               <Select
                 value={t.status}
                 onValueChange={(v) => setStatus(t.id, v as WorkflowStatus)}
-                disabled={!canSetStatus}
+                disabled={!canSetStatus || !!pending}
               >
                 <SelectTrigger className="h-7 w-[130px] text-xs">
                   <SelectValue>
@@ -205,6 +301,7 @@ export function TaskManager({
           })}
         </div>
       )}
+      </div>
     </div>
   );
 }

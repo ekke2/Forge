@@ -269,6 +269,9 @@ export async function deleteTeamAction(teamId: string): Promise<ActionResult> {
   if (!s) return fail("unauthenticated", "Please sign in.");
   // Tasks keep existing; they just stop belonging to the team.
   const { data, error } = await s.supabase.from("teams").delete().eq("id", teamId).select("id");
+  if (error?.code === "23503") {
+    return fail("validation", "This team owns a stage in a project. Give the stage to another team first.");
+  }
   if (error) return dbFail(error, "Could not delete the team.");
   if (!data?.length) return fail("forbidden", "Only workspace admins can delete a team.");
   return done();

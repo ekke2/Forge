@@ -241,20 +241,29 @@ export interface ExpectationView extends ExpectationRow {
   conditions: ConditionRow[];
 }
 
-/** Expectations the caller may see for the given tasks, keyed by task id. */
+/**
+ * Expectations the caller may see for the given tasks, keyed by task id. A
+ * task has one expectation per stage, so only the one for the stage the task
+ * is in now is returned.
+ */
 export async function getExpectationsForTasks(
-  taskIds: string[],
+  tasks: { id: string; stage_id: string | null }[],
 ): Promise<Record<string, ExpectationView>> {
-  if (taskIds.length === 0) return {};
+  if (tasks.length === 0) return {};
+  const stageOf = new Map(tasks.map((t) => [t.id, t.stage_id]));
   const supabase = await createClient();
   const { data } = await supabase
     .from("work_expectations")
     .select("*, conditions:expectation_conditions(*)")
-    .in("task_id", taskIds);
+    .in(
+      "task_id",
+      tasks.map((t) => t.id),
+    );
   const out: Record<string, ExpectationView> = {};
   for (const x of (data ?? []) as ExpectationView[]) {
+    if (!x.task_id || stageOf.get(x.task_id) !== x.stage_id) continue;
     x.conditions = [...(x.conditions ?? [])].sort((a, b) => a.position - b.position);
-    if (x.task_id) out[x.task_id] = x;
+    out[x.task_id] = x;
   }
   return out;
 }
@@ -351,7 +360,7 @@ export async function getTeamWorkload(
   const [{ data: taskExps }, { data: issueExps }] = await Promise.all([
     supabase
       .from("work_expectations")
-      .select("*, conditions:expectation_conditions(id, ticked_at), task:app_tasks!work_expectations_task_id_fkey!inner(id, title, status, team_id)")
+      .select("*, conditions:expectation_conditions(id, ticked_at), task:app_tasks!work_expectations_task_id_fkey!inner(id, title, status, team_id, stage_id)")
       .eq("task.team_id", teamId)
       .in("status", ["open", "overdue"]),
     supabase
@@ -361,8 +370,8 @@ export async function getTeamWorkload(
       .in("status", ["open", "overdue"]),
   ]);
   const teamTaskExps = ((taskExps ?? []) as (ExpWithConditions & {
-    task: { id: string; title: string; status: string; team_id: string | null } | null;
-  })[]).filter((x) => x.task?.team_id === teamId);
+    task: { id: string; title: string; status: string; team_id: string | null; stage_id: string | null } | null;
+  })[]).filter((x) => x.task?.team_id === teamId && x.task.stage_id === x.stage_id);
   const teamIssueExps = ((issueExps ?? []) as (ExpWithConditions & {
     issue: { id: string; issue_number: number; status: string; team_id: string | null } | null;
   })[]).filter((x) => x.issue?.team_id === teamId);

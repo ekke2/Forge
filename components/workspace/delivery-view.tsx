@@ -3,7 +3,7 @@ import { Download, FileText, Printer } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { initials, relativeTime, shortDate } from "@/lib/format";
+import { initials, relativeTime, shortDate, waitLabel } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { RANGE_OPTIONS, type DeliveryData } from "@/lib/data/kpis";
 import { ReportStatusBadge } from "@/components/workspace/team-reports";
@@ -15,6 +15,26 @@ function pct(rate: number | null): string {
 function days(value: number | null): string {
   if (value === null) return "—";
   return value === 1 ? "1 day" : `${value} days`;
+}
+
+function reviewHint(reviewed: number, waiting: number): string {
+  const first =
+    reviewed === 0
+      ? "No pull requests reviewed in this period"
+      : `Typical of ${reviewed} pull request${reviewed === 1 ? "" : "s"}`;
+  return waiting > 0 ? `${first}; ${waiting} waiting now` : first;
+}
+
+/** Typical wait, with how many pull requests are waiting right now. */
+function ReviewWait({ totals }: { totals: DeliveryData["totals"] }) {
+  return (
+    <span className="whitespace-nowrap" title={reviewHint(totals.reviewedCount, totals.reviewWaitingNow)}>
+      {waitLabel(totals.reviewWaitHours)}
+      {totals.reviewWaitingNow > 0 && (
+        <span className="ml-1 text-xs text-muted-foreground">({totals.reviewWaitingNow} waiting)</span>
+      )}
+    </span>
+  );
 }
 
 /** Read-only delivery numbers: projects, teams, people and stages. */
@@ -50,7 +70,7 @@ export function DeliveryView({ data }: { data: DeliveryData }) {
         </p>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
         <Stat
           label="Delivered on time"
           value={pct(totals.onTimeRate)}
@@ -73,6 +93,11 @@ export function DeliveryView({ data }: { data: DeliveryData }) {
             hint="Overdue work, slipping dates, over the limit or reported off track"
           />
         )}
+        <Stat
+          label="Wait for first review"
+          value={waitLabel(totals.reviewWaitHours)}
+          hint={reviewHint(totals.reviewedCount, totals.reviewWaitingNow)}
+        />
       </div>
 
       {data.projects.length > 0 && (
@@ -82,7 +107,7 @@ export function DeliveryView({ data }: { data: DeliveryData }) {
           exportHref={exportHref("projects")}
         >
           <Table
-            headers={["Project", "On time", "Overdue now", "Finished", "Per week", "Typical time"]}
+            headers={["Project", "On time", "Overdue now", "Finished", "Per week", "Typical time", "Review wait"]}
             rows={data.projects.map((p) => [
               <Link key="n" href={`/app/${p.slug}/overview`} className="font-medium text-foreground hover:underline">
                 {p.name}
@@ -92,6 +117,7 @@ export function DeliveryView({ data }: { data: DeliveryData }) {
               p.totals.done,
               <Spark key="s" values={p.weekly} />,
               days(p.totals.cycleDays),
+              <ReviewWait key="rw" totals={p.totals} />,
             ])}
           />
         </Section>
@@ -112,6 +138,7 @@ export function DeliveryView({ data }: { data: DeliveryData }) {
               "Finished",
               "Per week",
               "Typical time",
+              "Review wait",
               "Later dates",
               "Sent back",
               "Load",
@@ -135,6 +162,7 @@ export function DeliveryView({ data }: { data: DeliveryData }) {
               t.totals.done,
               <Spark key="s" values={t.weekly} />,
               days(t.totals.cycleDays),
+              t.worksInCode ? <ReviewWait key="rw" totals={t.totals} /> : "—",
               t.extended,
               t.sentBack,
               <span key="l" className={cn(t.overLimit > 0 && "font-medium text-destructive")}>
@@ -208,7 +236,7 @@ export function DeliveryView({ data }: { data: DeliveryData }) {
           exportHref={exportHref("people")}
         >
           <Table
-            headers={["Person", "Teams", "On time", "Overdue now", "Finished", "Typical time", "Open now"]}
+            headers={["Person", "Teams", "On time", "Overdue now", "Finished", "Typical time", "Review wait", "Open now"]}
             rows={data.people.map((p) => [
               <span key="n" className="flex items-center gap-2">
                 <Avatar className="h-6 w-6">
@@ -222,6 +250,7 @@ export function DeliveryView({ data }: { data: DeliveryData }) {
               <Overdue key="o" n={p.totals.overdueNow} />,
               p.totals.done,
               days(p.totals.cycleDays),
+              <ReviewWait key="rw" totals={p.totals} />,
               `${p.totals.openNow} (${p.totals.inProgressNow} in progress)`,
             ])}
           />

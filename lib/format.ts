@@ -61,3 +61,15 @@ export function labelColorStyle(hex: string): React.CSSProperties {
     ...(luminance > 0.8 ? { color: "hsl(var(--foreground))" } : {}),
   };
 }
+
+/** A wait in hours, as people say it: "45 min", "5.2 hours", "2.5 days". */
+export function waitLabel(hours: number | null): string {
+  if (hours === null) return "—";
+  if (hours < 1) return `${Math.max(1, Math.round(hours * 60))} min`;
+  if (hours < 48) {
+    const h = Math.round(hours * 10) / 10;
+    return h === 1 ? "1 hour" : `${h} hours`;
+  }
+  const d = Math.round((hours / 24) * 10) / 10;
+  return `${d} days`;
+}

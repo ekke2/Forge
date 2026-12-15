@@ -5,7 +5,7 @@ import { requireUser } from "@/lib/auth";
 import { listMyWorkspaces } from "@/lib/data/workspace";
 import { getDeliveryData, type KpiTotals } from "@/lib/data/kpis";
 import { REPORT_STATUS_LABEL } from "@/lib/report-status";
-import { shortDate } from "@/lib/format";
+import { shortDate, waitLabel } from "@/lib/format";
 import { PrintButton } from "./print-button";
 
 export const metadata: Metadata = { title: "Delivery report" };
@@ -93,6 +93,7 @@ export default async function PrintDeliveryPage({
                   <th>Overdue now</th>
                   <th>Finished</th>
                   <th>Typical time</th>
+                  <th>Review wait</th>
                   <th>Open now</th>
                 </tr>
               </thead>
@@ -104,6 +105,7 @@ export default async function PrintDeliveryPage({
                     <td>{p.totals.overdueNow}</td>
                     <td>{p.totals.done}</td>
                     <td>{days(p.totals.cycleDays)}</td>
+                    <td>{waitLabel(p.totals.reviewWaitHours)}</td>
                     <td>{p.totals.openNow}</td>
                   </tr>
                 ))}
@@ -123,6 +125,7 @@ export default async function PrintDeliveryPage({
                   <th>On time</th>
                   <th>Overdue now</th>
                   <th>Finished</th>
+                  <th>Review wait</th>
                   <th>Later dates</th>
                   <th>Sent back</th>
                   <th>Last report</th>
@@ -137,6 +140,7 @@ export default async function PrintDeliveryPage({
                     <td>{pct(tm.totals.onTimeRate)}</td>
                     <td>{tm.totals.overdueNow}</td>
                     <td>{tm.totals.done}</td>
+                    <td>{tm.worksInCode ? waitLabel(tm.totals.reviewWaitHours) : "—"}</td>
                     <td>{tm.extended}</td>
                     <td>{tm.sentBack}</td>
                     <td>
@@ -262,6 +266,7 @@ export default async function PrintDeliveryPage({
                   <th>Overdue now</th>
                   <th>Finished</th>
                   <th>Typical time</th>
+                  <th>Review wait</th>
                 </tr>
               </thead>
               <tbody>
@@ -273,6 +278,7 @@ export default async function PrintDeliveryPage({
                     <td>{p.totals.overdueNow}</td>
                     <td>{p.totals.done}</td>
                     <td>{days(p.totals.cycleDays)}</td>
+                    <td>{waitLabel(p.totals.reviewWaitHours)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -295,6 +301,12 @@ function SummaryTable({ totals, teamsAtRisk }: { totals: KpiTotals; teamsAtRisk:
     ["Finished in this period", String(totals.done)],
     ["Typical time to finish", days(totals.cycleDays)],
     ["Open now", `${totals.openNow} (${totals.inProgressNow} in progress)`],
+    [
+      "Wait for first review",
+      totals.reviewedCount > 0
+        ? `${waitLabel(totals.reviewWaitHours)} (typical of ${totals.reviewedCount} pull requests; ${totals.reviewWaitingNow} waiting now)`
+        : `No pull requests reviewed in this period; ${totals.reviewWaitingNow} waiting now`,
+    ],
   ];
   if (teamsAtRisk !== null) rows.push(["Teams needing attention", String(teamsAtRisk)]);
   return (

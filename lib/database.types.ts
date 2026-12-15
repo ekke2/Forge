@@ -666,6 +666,8 @@ export type Database = {
           open_assigned: number
           overdue_open: number
           project_id: string
+          review_waiting_now: number
+          review_waits: number[]
           team_id: string | null
           user_id: string | null
           workspace_id: string
@@ -680,6 +682,8 @@ export type Database = {
           open_assigned?: number
           overdue_open?: number
           project_id: string
+          review_waiting_now?: number
+          review_waits?: number[]
           team_id?: string | null
           user_id?: string | null
           workspace_id: string
@@ -694,6 +698,8 @@ export type Database = {
           open_assigned?: number
           overdue_open?: number
           project_id?: string
+          review_waiting_now?: number
+          review_waits?: number[]
           team_id?: string | null
           user_id?: string | null
           workspace_id?: string
@@ -1031,6 +1037,9 @@ export type Database = {
           commits_count: number
           deletions: number
           draft: boolean
+          first_review_at: string | null
+          first_review_recorded_at: string | null
+          first_reviewer_login: string | null
           github_created_at: string | null
           github_id: number
           github_merged_at: string | null
@@ -1044,6 +1053,7 @@ export type Database = {
           project_id: string
           requested_reviewers: Json
           review_decision: string | null
+          reviews_checked_for: string | null
           state: Database["public"]["Enums"]["pr_state"]
           synced_at: string
           title: string
@@ -1060,6 +1070,9 @@ export type Database = {
           commits_count?: number
           deletions?: number
           draft?: boolean
+          first_review_at?: string | null
+          first_review_recorded_at?: string | null
+          first_reviewer_login?: string | null
           github_created_at?: string | null
           github_id: number
           github_merged_at?: string | null
@@ -1073,6 +1086,7 @@ export type Database = {
           project_id: string
           requested_reviewers?: Json
           review_decision?: string | null
+          reviews_checked_for?: string | null
           state?: Database["public"]["Enums"]["pr_state"]
           synced_at?: string
           title: string
@@ -1089,6 +1103,9 @@ export type Database = {
           commits_count?: number
           deletions?: number
           draft?: boolean
+          first_review_at?: string | null
+          first_review_recorded_at?: string | null
+          first_reviewer_login?: string | null
           github_created_at?: string | null
           github_id?: number
           github_merged_at?: string | null
@@ -1102,6 +1119,7 @@ export type Database = {
           project_id?: string
           requested_reviewers?: Json
           review_decision?: string | null
+          reviews_checked_for?: string | null
           state?: Database["public"]["Enums"]["pr_state"]
           synced_at?: string
           title?: string

@@ -30,6 +30,9 @@ const totalsHeaders = [
   "Median days to finish",
   "Open now",
   "In progress now",
+  "Median hours to first review",
+  "Pull requests reviewed",
+  "Pull requests waiting for review now",
 ];
 const totalsCells = (t: KpiTotals): Cell[] => [
   rate(t.onTimeRate),
@@ -40,6 +43,9 @@ const totalsCells = (t: KpiTotals): Cell[] => [
   t.cycleDays,
   t.openNow,
   t.inProgressNow,
+  t.reviewWaitHours,
+  t.reviewedCount,
+  t.reviewWaitingNow,
 ];
 
 function build(view: string, d: DeliveryData): { headers: string[]; rows: Cell[][] } | null {
@@ -165,6 +171,9 @@ function build(view: string, d: DeliveryData): { headers: string[]; rows: Cell[]
           ["Median days to finish", d.totals.cycleDays],
           ["Open now", d.totals.openNow],
           ["In progress now", d.totals.inProgressNow],
+          ["Median hours to first review", d.totals.reviewWaitHours],
+          ["Pull requests reviewed", d.totals.reviewedCount],
+          ["Pull requests waiting for review now", d.totals.reviewWaitingNow],
           ["Teams needing attention", d.teamsAtRisk],
         ],
       };

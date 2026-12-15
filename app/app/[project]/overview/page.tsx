@@ -15,6 +15,7 @@ import { ErrorState } from "@/components/error-state";
 import { WorkloadTable } from "@/components/overview/workload-table";
 import { MetricsSkeleton, FeedSkeleton } from "@/components/skeletons";
 import { compactNumber } from "@/lib/format";
+import { redirectIfPlainBoard } from "@/lib/data/code-access";
 
 export const metadata: Metadata = { title: "Overview" };
 
@@ -24,6 +25,7 @@ export default async function OverviewPage({
   params: Promise<{ project: string }>;
 }) {
   const { project } = await params;
+  await redirectIfPlainBoard(project);
   return (
     <>
       <OverviewHeader slug={project} />

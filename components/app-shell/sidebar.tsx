@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSelectedLayoutSegments } from "next/navigation";
-import { Search, Plus, Building2 } from "lucide-react";
+import { Search, Plus, Building2, BarChart3 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/brand/logo";
 import { ProjectSwitcher } from "@/components/app-shell/project-switcher";
@@ -28,6 +28,8 @@ export function Sidebar({
 }) {
   const segments = useSelectedLayoutSegments();
   const activeSegment = segments[1] ?? "overview";
+  const inDelivery = segments[0] === "workspace" && segments[1] === "delivery";
+  const inWorkspace = segments[0] === "workspace" && !inDelivery;
 
   return (
     <div className="flex h-full flex-col">
@@ -78,11 +80,24 @@ export function Sidebar({
       </nav>
 
       <Link
-        href="/app/workspace"
-        aria-current={segments[0] === "workspace" ? "page" : undefined}
+        href="/app/workspace/delivery"
+        aria-current={inDelivery ? "page" : undefined}
         className={cn(
           "mx-2.5 mb-0.5 flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] transition-colors",
-          segments[0] === "workspace"
+          inDelivery
+            ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground ring-1 ring-inset ring-sidebar-border"
+            : "text-muted-foreground hover:bg-hover hover:text-foreground",
+        )}
+      >
+        <BarChart3 className="h-4 w-4" />
+        Delivery
+      </Link>
+      <Link
+        href="/app/workspace"
+        aria-current={inWorkspace ? "page" : undefined}
+        className={cn(
+          "mx-2.5 mb-0.5 flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] transition-colors",
+          inWorkspace
             ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground ring-1 ring-inset ring-sidebar-border"
             : "text-muted-foreground hover:bg-hover hover:text-foreground",
         )}
@@ -121,7 +136,8 @@ function NavSection({
 }) {
   if (!project) return null;
   const visible = items.filter(
-    (item) => !item.teamOnly || project.plan === "team",
+    (item) =>
+      (!item.teamOnly || project.plan === "team") && (!item.code || project.showCode),
   );
   if (visible.length === 0) return null;
 

@@ -28,6 +28,7 @@ import { listProjectMembers } from "@/lib/data/projects";
 import { getExpectationForIssue, listProjectTeams } from "@/lib/data/workspace";
 import { IssueTeamControls } from "@/components/tasks/team-work-controls";
 import { ExpectationDialog } from "@/components/tasks/expectation-dialog";
+import { redirectIfPlainBoard } from "@/lib/data/code-access";
 
 export async function generateMetadata({
   params,
@@ -44,6 +45,7 @@ export default async function IssueDetailPage({
   params: Promise<{ project: string; number: string }>;
 }) {
   const { project: slug, number: numStr } = await params;
+  await redirectIfPlainBoard(slug);
   const number = Number(numStr);
   if (!Number.isInteger(number)) notFound();
 

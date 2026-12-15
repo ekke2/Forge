@@ -1,4 +1,5 @@
 import { requireProjectAccess, canManage } from "@/lib/auth";
+import { getProjectShowCode } from "@/lib/data/code-access";
 import { ProjectProvider } from "@/components/project/project-context";
 
 export default async function ProjectLayout({
@@ -10,6 +11,7 @@ export default async function ProjectLayout({
 }) {
   const { project: slug } = await params;
   const { project, role } = await requireProjectAccess(slug);
+  const showCode = await getProjectShowCode(project.id, project.workspace_id, role);
 
   return (
     <ProjectProvider
@@ -21,6 +23,7 @@ export default async function ProjectLayout({
         role,
         repoFullName: project.repo_full_name,
         canManage: canManage(role),
+        showCode,
       }}
     >
       {children}

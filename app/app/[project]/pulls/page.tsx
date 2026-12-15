@@ -9,6 +9,7 @@ import { PullRequestRow } from "@/components/pulls/pull-request-row";
 import { EmptyState } from "@/components/empty-state";
 import { ListSkeleton } from "@/components/skeletons";
 import { cn } from "@/lib/utils";
+import { redirectIfPlainBoard } from "@/lib/data/code-access";
 
 export const metadata: Metadata = { title: "Pull Requests" };
 
@@ -27,6 +28,7 @@ export default async function PullsPage({
   searchParams: Promise<{ state?: string }>;
 }) {
   const { project: slug } = await params;
+  await redirectIfPlainBoard(slug);
   const { state = "open" } = await searchParams;
 
   return (

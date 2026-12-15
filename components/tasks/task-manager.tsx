@@ -95,7 +95,7 @@ export function TaskManager({
   const stageById = new Map(stages.map((s) => [s.id, s]));
   const stageIndex = new Map(stages.map((s, i) => [s.id, i]));
   const stageName = (id: string) => stageById.get(id)?.name ?? "another stage";
-  const { slug } = useProject();
+  const { slug, showCode } = useProject();
   const [stageFilter, setStageFilter] = useState("all");
   const shown = stageFilter === "all" ? tasks : tasks.filter((t) => t.stage_id === stageFilter);
 
@@ -210,7 +210,7 @@ export function TaskManager({
                   </p>
                 )}
               </div>
-              {t.linked_issue_number && <LinkedIssue slug={slug} number={t.linked_issue_number} />}
+              {t.linked_issue_number && <LinkedIssue slug={slug} number={t.linked_issue_number} showCode={showCode} />}
               {stage ? (
                 <StageBadge stage={stage} />
               ) : (

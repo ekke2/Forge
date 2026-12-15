@@ -22,6 +22,7 @@ import { DataOrigin } from "@/components/data-origin";
 import { DiffViewer } from "@/components/pulls/diff-viewer";
 import { initials } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { redirectIfPlainBoard } from "@/lib/data/code-access";
 
 export async function generateMetadata({
   params,
@@ -38,6 +39,7 @@ export default async function PullDetailPage({
   params: Promise<{ project: string; number: string }>;
 }) {
   const { project: slug, number: numStr } = await params;
+  await redirectIfPlainBoard(slug);
   const number = Number(numStr);
   if (!Number.isInteger(number)) notFound();
 

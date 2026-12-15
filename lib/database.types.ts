@@ -655,6 +655,80 @@ export type Database = {
           },
         ]
       }
+      kpi_daily: {
+        Row: {
+          built_at: string
+          day: string
+          done_count: number
+          due_count: number
+          in_progress: number
+          on_time_count: number
+          open_assigned: number
+          overdue_open: number
+          project_id: string
+          team_id: string | null
+          user_id: string | null
+          workspace_id: string
+        }
+        Insert: {
+          built_at?: string
+          day: string
+          done_count?: number
+          due_count?: number
+          in_progress?: number
+          on_time_count?: number
+          open_assigned?: number
+          overdue_open?: number
+          project_id: string
+          team_id?: string | null
+          user_id?: string | null
+          workspace_id: string
+        }
+        Update: {
+          built_at?: string
+          day?: string
+          done_count?: number
+          due_count?: number
+          in_progress?: number
+          on_time_count?: number
+          open_assigned?: number
+          overdue_open?: number
+          project_id?: string
+          team_id?: string | null
+          user_id?: string | null
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "kpi_daily_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kpi_daily_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kpi_daily_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "kpi_daily_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       messages: {
         Row: {
           author_id: string

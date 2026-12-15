@@ -9,10 +9,12 @@ import { resolveProjectGitHubToken } from "@/lib/github/token";
 import type { GitHubIssue } from "@/lib/github/types";
 import { toJson } from "@/lib/json";
 import {
+  canEditRole,
   fail,
   isActionError,
   loadMemberContext,
   type ActionResult,
+  VIEWER_READ_ONLY_MESSAGE,
 } from "@/lib/actions/util";
 
 /** Mirror a freshly created/updated GitHub issue into issues_cache. */
@@ -61,6 +63,7 @@ export async function createIssueAction(
 ): Promise<ActionResult<{ number: number }>> {
   const ctx = await loadMemberContext(projectId);
   if (isActionError(ctx)) return ctx;
+  if (!canEditRole(ctx.role)) return fail("forbidden", VIEWER_READ_ONLY_MESSAGE);
 
   const parsed = createSchema.safeParse(input);
   if (!parsed.success) {
@@ -151,6 +154,7 @@ export async function setIssueWorkflowAction(
 ): Promise<ActionResult> {
   const ctx = await loadMemberContext(projectId);
   if (isActionError(ctx)) return ctx;
+  if (!canEditRole(ctx.role)) return fail("forbidden", VIEWER_READ_ONLY_MESSAGE);
   const parsed = workflowSchema.safeParse(patch);
   if (!parsed.success) return fail("validation", "Invalid workflow update.");
 
@@ -216,6 +220,7 @@ export async function updateIssueAction(
 ): Promise<ActionResult> {
   const ctx = await loadMemberContext(projectId);
   if (isActionError(ctx)) return ctx;
+  if (!canEditRole(ctx.role)) return fail("forbidden", VIEWER_READ_ONLY_MESSAGE);
   const parsed = updateSchema.safeParse(input);
   if (!parsed.success) return fail("validation", "Invalid issue update.");
 

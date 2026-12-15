@@ -5,10 +5,12 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { MESSAGE_CHANNELS } from "@/lib/constants";
 import {
+  canEditRole,
   fail,
   isActionError,
   loadMemberContext,
   type ActionResult,
+  VIEWER_READ_ONLY_MESSAGE,
 } from "@/lib/actions/util";
 
 const schema = z
@@ -27,6 +29,7 @@ export async function postMessageAction(
 ): Promise<ActionResult> {
   const ctx = await loadMemberContext(projectId);
   if (isActionError(ctx)) return ctx;
+  if (!canEditRole(ctx.role)) return fail("forbidden", VIEWER_READ_ONLY_MESSAGE);
 
   // Messaging is a Team-plan feature.
   if (ctx.project.plan === "free") {

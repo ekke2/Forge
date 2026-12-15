@@ -79,6 +79,14 @@ export function canManageRole(role: MemberRole) {
   return role === "owner" || role === "admin";
 }
 
+/** Everyone except viewers may change project data. */
+export function canEditRole(role: MemberRole) {
+  return role !== "viewer";
+}
+
+export const VIEWER_READ_ONLY_MESSAGE =
+  "Viewers can see this project but can't change it.";
+
 export function slugify(input: string) {
   return input
     .toLowerCase()

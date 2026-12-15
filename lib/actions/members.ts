@@ -106,6 +106,9 @@ export async function updateMemberRoleAction(
   if (ctx.role !== "owner") {
     return fail("forbidden", "Only the owner can change roles.");
   }
+  if (userId === ctx.project.owner_id) {
+    return fail("validation", "The project owner's role can't be changed.");
+  }
   const supabase = await createClient();
   const { error } = await supabase
     .from("project_members")

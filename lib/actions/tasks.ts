@@ -5,10 +5,12 @@ import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import type { Database } from "@/lib/database.types";
 import {
+  canEditRole,
   fail,
   isActionError,
   loadMemberContext,
   type ActionResult,
+  VIEWER_READ_ONLY_MESSAGE,
 } from "@/lib/actions/util";
 
 const createSchema = z.object({
@@ -29,6 +31,7 @@ export async function createTaskAction(
 ): Promise<ActionResult<{ id: string }>> {
   const ctx = await loadMemberContext(projectId);
   if (isActionError(ctx)) return ctx;
+  if (!canEditRole(ctx.role)) return fail("forbidden", VIEWER_READ_ONLY_MESSAGE);
   const parsed = createSchema.safeParse(input);
   if (!parsed.success) {
     return fail("validation", parsed.error.issues[0]?.message ?? "Invalid task");
@@ -74,6 +77,7 @@ export async function updateTaskAction(
 ): Promise<ActionResult> {
   const ctx = await loadMemberContext(projectId);
   if (isActionError(ctx)) return ctx;
+  if (!canEditRole(ctx.role)) return fail("forbidden", VIEWER_READ_ONLY_MESSAGE);
   const parsed = updateSchema.safeParse(input);
   if (!parsed.success) return fail("validation", "Invalid task update.");
 
@@ -110,6 +114,7 @@ export async function deleteTaskAction(
 ): Promise<ActionResult> {
   const ctx = await loadMemberContext(projectId);
   if (isActionError(ctx)) return ctx;
+  if (!canEditRole(ctx.role)) return fail("forbidden", VIEWER_READ_ONLY_MESSAGE);
   const supabase = await createClient();
   const { error } = await supabase
     .from("app_tasks")

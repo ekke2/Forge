@@ -853,9 +853,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      can_manage_project: { Args: { pid: string }; Returns: boolean }
-      is_project_member: { Args: { pid: string }; Returns: boolean }
-      shares_project_with: { Args: { target: string }; Returns: boolean }
+      [_ in never]: never
     }
     Enums: {
       activity_source: "github" | "forge"

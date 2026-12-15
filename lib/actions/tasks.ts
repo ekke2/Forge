@@ -12,6 +12,7 @@ import {
   type ActionResult,
   VIEWER_READ_ONLY_MESSAGE,
 } from "@/lib/actions/util";
+import { insertExpectation } from "@/lib/actions/expectation-insert";
 
 const createSchema = z.object({
   title: z.string().min(1, "Title is required").max(240),
@@ -23,6 +24,14 @@ const createSchema = z.object({
   assigneeId: z.string().uuid().nullable().optional(),
   linkedIssueNumber: z.number().int().positive().nullable().optional(),
   dueDate: z.string().nullable().optional(),
+  teamId: z.string().uuid().nullable().optional(),
+  expectation: z
+    .object({
+      dueDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Pick a date for the expectation."),
+      conditions: z.array(z.string().trim().min(1).max(200)).max(5, "Up to 5 conditions."),
+    })
+    .nullable()
+    .optional(),
 });
 
 export async function createTaskAction(
@@ -48,13 +57,30 @@ export async function createTaskAction(
       priority: parsed.data.priority,
       assignee_id: parsed.data.assigneeId ?? null,
       linked_issue_number: parsed.data.linkedIssueNumber ?? null,
-      due_date: parsed.data.dueDate ?? null,
+      due_date: parsed.data.expectation?.dueDate ?? parsed.data.dueDate ?? null,
+      team_id: parsed.data.teamId ?? null,
       creator_id: ctx.user.id,
       position: Date.now() % 1_000_000,
     })
     .select("id")
     .single();
-  if (error || !data) return fail("unknown", error?.message ?? "Could not create task.");
+  if (error || !data) {
+    if (error && (error.code === "42501" || error.code === "P0001")) return fail("forbidden", error.message);
+    return fail("unknown", error?.message ?? "Could not create task.");
+  }
+
+  if (parsed.data.teamId && parsed.data.expectation) {
+    const res = await insertExpectation(supabase, {
+      taskId: data.id,
+      projectId,
+      dueDate: parsed.data.expectation.dueDate,
+      conditions: parsed.data.expectation.conditions,
+    });
+    if (!res.ok) {
+      revalidatePath(`/app/${ctx.project.slug}`, "layout");
+      return fail(res.error, `The task was created, but ${res.message.charAt(0).toLowerCase()}${res.message.slice(1)}`);
+    }
+  }
 
   revalidatePath(`/app/${ctx.project.slug}`, "layout");
   return { ok: true, data: { id: data.id } };
@@ -102,7 +128,10 @@ export async function updateTaskAction(
     .update(patch)
     .eq("id", taskId)
     .eq("project_id", projectId);
-  if (error) return fail("unknown", error.message);
+  if (error) {
+    if (error.code === "42501" || error.code === "P0001") return fail("forbidden", error.message);
+    return fail("unknown", error.message);
+  }
 
   revalidatePath(`/app/${ctx.project.slug}`, "layout");
   return { ok: true };
@@ -121,7 +150,10 @@ export async function deleteTaskAction(
     .delete()
     .eq("id", taskId)
     .eq("project_id", projectId);
-  if (error) return fail("unknown", error.message);
+  if (error) {
+    if (error.code === "42501" || error.code === "P0001") return fail("forbidden", error.message);
+    return fail("unknown", error.message);
+  }
   revalidatePath(`/app/${ctx.project.slug}`, "layout");
   return { ok: true };
 }

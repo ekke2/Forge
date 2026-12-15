@@ -35,6 +35,10 @@ import {
   deleteTaskAction,
 } from "@/lib/actions/tasks";
 import type { AppTaskView } from "@/lib/data/tasks";
+import type { ExpectationView, ProjectTeam } from "@/lib/data/workspace";
+import { Badge } from "@/components/ui/badge";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ExpectationDialog, ExpectationFields } from "@/components/tasks/expectation-dialog";
 import { useProject } from "@/components/project/project-context";
 
 interface Member {
@@ -47,12 +51,19 @@ export function TaskManager({
   tasks,
   members,
   currentUserId,
+  teams = [],
+  expectations = {},
 }: {
   projectId: string;
   tasks: AppTaskView[];
   members: Member[];
   currentUserId: string;
+  /** Teams that work on this project. */
+  teams?: ProjectTeam[];
+  /** Expectations the viewer may see, keyed by task id. */
+  expectations?: Record<string, ExpectationView>;
 }) {
+  const teamById = new Map(teams.map((t) => [t.id, t]));
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
@@ -86,6 +97,7 @@ export function TaskManager({
             projectId={projectId}
             members={members}
             currentUserId={currentUserId}
+            teams={teams.filter((t) => t.canLead)}
             onCreated={() => startTransition(() => router.refresh())}
           />
         )}
@@ -99,7 +111,13 @@ export function TaskManager({
         />
       ) : (
         <div className="list-surface shadow-xs">
-          {tasks.map((t) => (
+          {tasks.map((t) => {
+            const team = t.team_id ? teamById.get(t.team_id) : undefined;
+            const leads = !!team?.canLead;
+            // Team tasks: only the lead moves them around; the assignee moves the status.
+            const canSetStatus = canEdit && (!t.team_id || leads || t.assignee_id === currentUserId);
+            const canDelete = canEdit && (!t.team_id || leads);
+            return (
             <div
               key={t.id}
               id={t.id}
@@ -114,6 +132,20 @@ export function TaskManager({
                   </p>
                 )}
               </div>
+              {team && (
+                <Badge variant="outline" className="hidden sm:inline-flex">
+                  {team.name}
+                </Badge>
+              )}
+              {t.team_id && (
+                <ExpectationDialog
+                  projectId={projectId}
+                  task={{ id: t.id, title: t.title, status: t.status, assigneeId: t.assignee_id }}
+                  expectation={expectations[t.id] ?? null}
+                  canLead={leads}
+                  currentUserId={currentUserId}
+                />
+              )}
               {t.assignee && (
                 <span className="hidden text-2xs text-muted-foreground sm:inline">
                   {t.assignee.display_name}
@@ -122,7 +154,7 @@ export function TaskManager({
               <Select
                 value={t.status}
                 onValueChange={(v) => setStatus(t.id, v as WorkflowStatus)}
-                disabled={!canEdit}
+                disabled={!canSetStatus}
               >
                 <SelectTrigger className="h-7 w-[130px] text-xs">
                   <SelectValue>
@@ -137,7 +169,7 @@ export function TaskManager({
                   ))}
                 </SelectContent>
               </Select>
-              {canEdit && (
+              {canDelete && (
                 <Button
                   variant="ghost"
                   size="icon-sm"
@@ -148,7 +180,8 @@ export function TaskManager({
                 </Button>
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>
@@ -161,6 +194,7 @@ function NewTaskDialog({
   projectId,
   members,
   currentUserId,
+  teams,
   onCreated,
 }: {
   open: boolean;
@@ -168,8 +202,16 @@ function NewTaskDialog({
   projectId: string;
   members: Member[];
   currentUserId: string;
+  /** Teams the current user may add work for. */
+  teams: ProjectTeam[];
   onCreated: () => void;
 }) {
+  const [teamId, setTeamId] = useState("none");
+  const [withExpectation, setWithExpectation] = useState(false);
+  const [dueDate, setDueDate] = useState("");
+  const [conditions, setConditions] = useState("");
+  const team = teams.find((t) => t.id === teamId);
+  const assignable = team ? members.filter((m) => team.memberIds.includes(m.id)) : members;
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [priority, setPriority] = useState("none");
@@ -179,19 +221,35 @@ function NewTaskDialog({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     if (!title.trim()) return;
+    const lines = conditions.split("\n").map((l) => l.trim()).filter(Boolean);
+    if (team && withExpectation) {
+      if (!dueDate) {
+        toast.error("Pick a due date for the expectation.");
+        return;
+      }
+      if (lines.length > 5) {
+        toast.error("Up to 5 conditions.");
+        return;
+      }
+    }
     setSaving(true);
     const res = await createTaskAction(projectId, {
       title: title.trim(),
       description: description.trim() || undefined,
       priority: priority as "none",
       status: "todo",
-      assigneeId: assigneeId || null,
+      assigneeId: assigneeId && assignable.some((m) => m.id === assigneeId) ? assigneeId : null,
+      teamId: team?.id ?? null,
+      expectation: team && withExpectation ? { dueDate, conditions: lines } : null,
     });
     setSaving(false);
     if (res.ok) {
       toast.success("Task created");
       setTitle("");
       setDescription("");
+      setWithExpectation(false);
+      setDueDate("");
+      setConditions("");
       onOpenChange(false);
       onCreated();
     } else {
@@ -252,7 +310,7 @@ function NewTaskDialog({
                   <SelectValue placeholder="Unassigned" />
                 </SelectTrigger>
                 <SelectContent>
-                  {members.map((m) => (
+                  {assignable.map((m) => (
                     <SelectItem key={m.id} value={m.id}>
                       {m.name}
                     </SelectItem>
@@ -261,6 +319,50 @@ function NewTaskDialog({
               </Select>
             </div>
           </div>
+          {teams.length > 0 && (
+            <div className="space-y-1.5">
+              <Label>Team</Label>
+              <Select
+                value={teamId}
+                onValueChange={(v) => {
+                  setTeamId(v);
+                  const next = teams.find((t) => t.id === v);
+                  if (next && !next.memberIds.includes(assigneeId)) setAssigneeId("");
+                }}
+              >
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="none">No team</SelectItem>
+                  {teams.map((t) => (
+                    <SelectItem key={t.id} value={t.id}>
+                      {t.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+          )}
+          {team && (
+            <div className="space-y-3 rounded-md border border-border p-3">
+              <label className="flex items-center gap-2 text-sm">
+                <Checkbox
+                  checked={withExpectation}
+                  onCheckedChange={(v) => setWithExpectation(v === true)}
+                />
+                Set an expectation
+              </label>
+              {withExpectation && (
+                <ExpectationFields
+                  dueDate={dueDate}
+                  onDueDate={setDueDate}
+                  conditions={conditions}
+                  onConditions={setConditions}
+                />
+              )}
+            </div>
+          )}
           <DialogFooter>
             <Button type="submit" disabled={saving}>
               {saving && <Loader2 className="animate-spin" />}

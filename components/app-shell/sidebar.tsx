@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSelectedLayoutSegments } from "next/navigation";
-import { Search, Plus } from "lucide-react";
+import { Search, Plus, Building2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Logo } from "@/components/brand/logo";
 import { ProjectSwitcher } from "@/components/app-shell/project-switcher";
@@ -76,6 +76,20 @@ export function Sidebar({
           project={activeProject}
         />
       </nav>
+
+      <Link
+        href="/app/workspace"
+        aria-current={segments[0] === "workspace" ? "page" : undefined}
+        className={cn(
+          "mx-2.5 mb-0.5 flex items-center gap-2.5 rounded-md px-2 py-1.5 text-[13px] transition-colors",
+          segments[0] === "workspace"
+            ? "bg-sidebar-accent font-medium text-sidebar-accent-foreground ring-1 ring-inset ring-sidebar-border"
+            : "text-muted-foreground hover:bg-hover hover:text-foreground",
+        )}
+      >
+        <Building2 className="h-4 w-4" />
+        Workspace and teams
+      </Link>
 
       {activeProject && (
         <Link

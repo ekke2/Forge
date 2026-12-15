@@ -14,6 +14,13 @@ import {
 import { Logo } from "@/components/brand/logo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { cn } from "@/lib/utils";
 import { relativeTime } from "@/lib/format";
 import { createProjectAction } from "@/lib/actions/projects";
@@ -33,18 +40,31 @@ interface Repo {
 
 type Phase = "connect" | "choose" | "creating" | "error";
 
+export interface WorkspaceOption {
+  id: string;
+  name: string;
+}
+
 export function ConnectWizard({
   githubLogin,
   allowCancel = false,
+  workspaces = [],
+  defaultWorkspaceId = null,
 }: {
   githubLogin: string | null;
   allowCancel?: boolean;
+  /** Workspaces this person may add projects to. */
+  workspaces?: WorkspaceOption[];
+  defaultWorkspaceId?: string | null;
 }) {
   const router = useRouter();
   const [phase, setPhase] = useState<Phase>("connect");
   const [repos, setRepos] = useState<Repo[]>([]);
   const [selected, setSelected] = useState<Repo | null>(null);
   const [name, setName] = useState("");
+  const [workspaceId, setWorkspaceId] = useState<string | null>(
+    defaultWorkspaceId ?? workspaces[0]?.id ?? null,
+  );
   const [handle, setHandle] = useState("");
   const [loadingRepos, setLoadingRepos] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -85,6 +105,7 @@ export function ConnectWizard({
       isPrivate: selected.private,
       repoGithubId: selected.github_id,
       defaultBranch: selected.default_branch,
+      workspaceId,
     });
     if (result.ok) {
       router.push(`/app/${result.data.slug}/overview`);
@@ -248,8 +269,30 @@ export function ConnectWizard({
                   onChange={(e) => setName(e.target.value)}
                   placeholder={selected.name}
                 />
+                {workspaces.length > 1 && (
+                  <div className="space-y-2 pt-2">
+                    <label className="text-xs font-medium text-foreground">
+                      Workspace
+                    </label>
+                    <Select
+                      value={workspaceId ?? undefined}
+                      onValueChange={(v) => setWorkspaceId(v)}
+                    >
+                      <SelectTrigger aria-label="Workspace">
+                        <SelectValue placeholder="Choose a workspace" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {workspaces.map((w) => (
+                          <SelectItem key={w.id} value={w.id}>
+                            {w.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
                 <Button size="lg" className="mt-2 w-full" onClick={create}>
-                  Create workspace
+                  Create project
                   <ArrowRight />
                 </Button>
               </div>

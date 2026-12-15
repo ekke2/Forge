@@ -23,7 +23,12 @@ const createSchema = z.object({
   isPrivate: z.boolean().optional(),
   repoGithubId: z.number().optional(),
   defaultBranch: z.string().optional(),
+  /** Workspace to add the project to. Defaults to the creator's own. */
+  workspaceId: z.string().uuid().nullable().optional(),
 });
+
+/** Slugs that clash with pages under /app. */
+const RESERVED_SLUGS = new Set(["new", "workspace"]);
 
 export async function createProjectAction(
   input: z.infer<typeof createSchema>,
@@ -41,6 +46,7 @@ export async function createProjectAction(
 
   // Ensure a unique per-owner slug.
   let slug = slugify(name) || slugify(repoName) || "project";
+  if (RESERVED_SLUGS.has(slug)) slug = `${slug}-project`;
   const { data: existing } = await supabase
     .from("projects")
     .select("slug")
@@ -64,11 +70,15 @@ export async function createProjectAction(
       default_branch: parsed.data.defaultBranch ?? "main",
       is_private: parsed.data.isPrivate ?? false,
       github_mode: process.env.GITHUB_MODE === "live" ? "live" : "mock",
+      ...(parsed.data.workspaceId ? { workspace_id: parsed.data.workspaceId } : {}),
     })
     .select("id, slug")
     .single();
 
   if (error || !project) {
+    if (error && /row-level security/i.test(error.message)) {
+      return fail("forbidden", "You can't add projects to that workspace. Ask a workspace admin.");
+    }
     return fail("unknown", error?.message ?? "Could not create the project.");
   }
 

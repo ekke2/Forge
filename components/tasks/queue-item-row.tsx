@@ -5,6 +5,7 @@ import { PriorityBadge } from "@/components/priority-badge";
 import { DataOrigin } from "@/components/data-origin";
 import { shortDate } from "@/lib/format";
 import type { QueueItem } from "@/lib/data/tasks";
+import { ExpectationStatusBadge } from "@/components/workspace/team-workload";
 
 export function QueueItemRow({
   item,
@@ -32,9 +33,17 @@ export function QueueItemRow({
         <p className="mt-0.5 flex items-center gap-2 font-mono text-[11px] text-muted-foreground">
           {item.ref && <span className="font-mono">{item.ref}</span>}
           {showProject && <span>{item.projectName}</span>}
-          {item.dueDate && <span>due {shortDate(item.dueDate)}</span>}
+          {item.dueDate && !item.expectation && <span>due {shortDate(item.dueDate)}</span>}
         </p>
       </div>
+      {item.expectation && (
+        <ExpectationStatusBadge
+          status={item.expectation.status}
+          done={item.expectation.done}
+          acknowledged={item.expectation.acknowledged}
+          dueDate={item.expectation.dueDate}
+        />
+      )}
       <WorkflowBadge status={item.status} className="hidden sm:flex" />
       <DataOrigin
         origin={item.kind === "github_issue" ? "github" : "forge"}

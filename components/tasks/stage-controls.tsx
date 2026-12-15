@@ -383,7 +383,21 @@ export function CreateIssueButton({ projectId, taskId }: { projectId: string; ta
   );
 }
 
-export function LinkedIssue({ slug, number }: { slug: string; number: number }) {
+export function LinkedIssue({
+  slug,
+  number,
+  showCode = true,
+}: {
+  slug: string;
+  number: number;
+  /** People on the plain board see the number without a link to GitHub pages. */
+  showCode?: boolean;
+}) {
+  if (!showCode) {
+    return (
+      <span className="hidden font-mono text-2xs text-muted-foreground sm:inline">#{number}</span>
+    );
+  }
   return (
     <Link
       href={`/app/${slug}/issues/${number}`}

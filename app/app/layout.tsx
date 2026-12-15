@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { requireUser } from "@/lib/auth";
 import { listMyProjects } from "@/lib/data/projects";
+import { getPlainBoardProjects } from "@/lib/data/code-access";
 import { AppShell } from "@/components/app-shell/app-shell";
 import type { ShellProject, ShellUser } from "@/components/app-shell/types";
 
@@ -11,6 +12,10 @@ export default async function AppLayout({
 }) {
   const user = await requireUser();
   const projects = await listMyProjects();
+  const plainBoard = await getPlainBoardProjects(
+    user.id,
+    projects.map((p) => ({ id: p.id, workspaceId: p.workspace_id, role: p.role })),
+  );
 
   const shellProjects: ShellProject[] = projects.map((p) => ({
     id: p.id,
@@ -20,6 +25,7 @@ export default async function AppLayout({
     plan: p.plan,
     role: p.role,
     memberCount: p.member_count,
+    showCode: !plainBoard.has(p.id),
   }));
 
   const shellUser: ShellUser = {

@@ -16,6 +16,7 @@ import { IssueRow } from "@/components/issue/issue-row";
 import { KanbanBoard } from "@/components/board/kanban-board";
 import { EmptyState } from "@/components/empty-state";
 import { ListSkeleton, BoardSkeleton } from "@/components/skeletons";
+import { redirectIfPlainBoard } from "@/lib/data/code-access";
 
 export const metadata: Metadata = { title: "Issues" };
 
@@ -35,6 +36,7 @@ export default async function IssuesPage({
   searchParams: Promise<SP>;
 }) {
   const { project: slug } = await params;
+  await redirectIfPlainBoard(slug);
   const sp = await searchParams;
   const isBoard = sp.view === "board";
 

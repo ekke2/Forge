@@ -59,7 +59,7 @@ export function CommandMenu({
   }, [open]);
 
   useEffect(() => {
-    if (!activeProject || query.trim().length < 2) {
+    if (!activeProject || !activeProject.showCode || query.trim().length < 2) {
       setHits({ issues: [], pulls: [] });
       return;
     }
@@ -87,11 +87,13 @@ export function CommandMenu({
   }
 
   const base = activeProject ? `/app/${activeProject.slug}` : "/app";
+  // People on the plain board (non-code teams only) don't get GitHub commands.
+  const code = activeProject?.showCode ?? true;
 
   return (
     <CommandDialog open={open} onOpenChange={onOpenChange}>
       <CommandInput
-        placeholder="Search issues and pull requests, or run a command…"
+        placeholder={code ? "Search issues and pull requests, or run a command…" : "Run a command…"}
         value={query}
         onValueChange={setQuery}
       />
@@ -139,18 +141,24 @@ export function CommandMenu({
         )}
 
         <CommandGroup heading="Navigate">
-          <CommandItem onSelect={() => run(() => router.push(`${base}/overview`))}>
-            <LayoutGrid /> Overview <CommandShortcut>G O</CommandShortcut>
-          </CommandItem>
+          {code && (
+            <CommandItem onSelect={() => run(() => router.push(`${base}/overview`))}>
+              <LayoutGrid /> Overview <CommandShortcut>G O</CommandShortcut>
+            </CommandItem>
+          )}
           <CommandItem onSelect={() => run(() => router.push(`${base}/tasks`))}>
             <ListChecks /> My Tasks <CommandShortcut>G M</CommandShortcut>
           </CommandItem>
-          <CommandItem onSelect={() => run(() => router.push(`${base}/issues`))}>
-            <CircleDot /> Issues <CommandShortcut>G I</CommandShortcut>
-          </CommandItem>
-          <CommandItem onSelect={() => run(() => router.push(`${base}/pulls`))}>
-            <GitPullRequest /> Pull Requests <CommandShortcut>G P</CommandShortcut>
-          </CommandItem>
+          {code && (
+            <>
+              <CommandItem onSelect={() => run(() => router.push(`${base}/issues`))}>
+                <CircleDot /> Issues <CommandShortcut>G I</CommandShortcut>
+              </CommandItem>
+              <CommandItem onSelect={() => run(() => router.push(`${base}/pulls`))}>
+                <GitPullRequest /> Pull Requests <CommandShortcut>G P</CommandShortcut>
+              </CommandItem>
+            </>
+          )}
           <CommandItem onSelect={() => run(() => router.push(`${base}/activity`))}>
             <Activity /> Activity
           </CommandItem>
@@ -163,12 +171,14 @@ export function CommandMenu({
         </CommandGroup>
 
         <CommandGroup heading="Actions">
-          <CommandItem
-            onSelect={() => run(() => router.push(`${base}/issues/new`))}
-          >
-            <Plus /> Create issue <CommandShortcut>C</CommandShortcut>
-          </CommandItem>
-          {activeProject && (
+          {code && (
+            <CommandItem
+              onSelect={() => run(() => router.push(`${base}/issues/new`))}
+            >
+              <Plus /> Create issue <CommandShortcut>C</CommandShortcut>
+            </CommandItem>
+          )}
+          {activeProject && code && (
             <CommandItem
               onSelect={() =>
                 run(async () => {

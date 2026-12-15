@@ -6,6 +6,7 @@ import { listLabels, listIssues } from "@/lib/data/issues";
 import { listProjectMembers } from "@/lib/data/projects";
 import { PageHeader, PageBody } from "@/components/page-header";
 import { CreateIssueForm } from "@/components/issue/create-issue-form";
+import { redirectIfPlainBoard } from "@/lib/data/code-access";
 
 export const metadata: Metadata = { title: "New issue" };
 
@@ -15,6 +16,7 @@ export default async function NewIssuePage({
   params: Promise<{ project: string }>;
 }) {
   const { project: slug } = await params;
+  await redirectIfPlainBoard(slug);
   const { project, role } = await requireProjectAccess(slug);
   if (role === "viewer") {
     return (

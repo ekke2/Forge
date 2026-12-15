@@ -11,6 +11,8 @@ export interface ProjectContextValue {
   role: Database["public"]["Enums"]["member_role"];
   repoFullName: string;
   canManage: boolean;
+  /** False for people who only work in non-code teams on this project. */
+  showCode: boolean;
 }
 
 const Ctx = createContext<ProjectContextValue | null>(null);

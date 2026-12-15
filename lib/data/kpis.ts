@@ -89,6 +89,12 @@ export interface KpiTotals {
   /** Median days from first "in progress" to "done". */
   cycleDays: number | null;
   cycleCount: number;
+  /** Median hours from a pull request opening to its first review. */
+  reviewWaitHours: number | null;
+  /** Pull requests first reviewed in the period. */
+  reviewedCount: number;
+  /** Right now: open pull requests (not drafts) with no review yet. */
+  reviewWaitingNow: number;
 }
 
 export interface DeliveryProject {
@@ -211,6 +217,8 @@ interface Bucket {
   openNow: number;
   inProgressNow: number;
   cycles: number[];
+  reviewWaits: number[];
+  reviewWaitingNow: number;
 }
 
 const emptyBucket = (): Bucket => ({
@@ -221,10 +229,13 @@ const emptyBucket = (): Bucket => ({
   openNow: 0,
   inProgressNow: 0,
   cycles: [],
+  reviewWaits: [],
+  reviewWaitingNow: 0,
 });
 
 function toTotals(b: Bucket): KpiTotals {
   const cycle = median(b.cycles);
+  const reviewWait = median(b.reviewWaits);
   return {
     done: b.done,
     due: b.due,
@@ -235,6 +246,9 @@ function toTotals(b: Bucket): KpiTotals {
     inProgressNow: b.inProgressNow,
     cycleDays: cycle === null ? null : Math.round(cycle * 10) / 10,
     cycleCount: b.cycles.length,
+    reviewWaitHours: reviewWait === null ? null : Math.round(reviewWait * 10) / 10,
+    reviewedCount: b.reviewWaits.length,
+    reviewWaitingNow: b.reviewWaitingNow,
   };
 }
 
@@ -325,7 +339,9 @@ export async function getDeliveryData(
       b.done += r.done_count;
       b.due += r.due_count;
       b.onTime += r.on_time_count;
+      for (const h of r.review_waits ?? []) b.reviewWaits.push(h);
       if (now) {
+        b.reviewWaitingNow += r.review_waiting_now ?? 0;
         b.overdueNow += r.overdue_open;
         b.openNow += r.open_assigned;
         b.inProgressNow += r.in_progress;

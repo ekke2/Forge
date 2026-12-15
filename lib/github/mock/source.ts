@@ -91,8 +91,9 @@ export class MockGitHubSource implements GitHubSource {
   async listPulls() {
     return this.dataset.pulls;
   }
-  async listReviews() {
-    return this.dataset.reviews;
+  async listReviews(prNumbers: number[]) {
+    const wanted = new Set(prNumbers);
+    return this.dataset.reviews.filter((r) => wanted.has(r.pr_number));
   }
   async listCommits() {
     return this.dataset.commits;

@@ -140,7 +140,8 @@ export interface GitHubSource {
   getRepo(): Promise<GitHubRepo>;
   listIssues(): Promise<GitHubIssue[]>;
   listPulls(): Promise<GitHubPull[]>;
-  listReviews(): Promise<GitHubReview[]>;
+  /** Reviews on the given pull requests (one call per pull request in live mode). */
+  listReviews(prNumbers: number[]): Promise<GitHubReview[]>;
   listCommits(): Promise<GitHubCommit[]>;
   getPullDiff(prNumber: number): Promise<GitHubDiffFile[]>;
   createIssue(input: CreateIssueInput): Promise<GitHubIssue>;

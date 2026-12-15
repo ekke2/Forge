@@ -147,22 +147,18 @@ export class OctokitGitHubSource implements GitHubSource {
     }));
   }
 
-  async listReviews(): Promise<GitHubReview[]> {
-    const pulls = await this.kit.paginate(this.kit.pulls.list, {
-      ...this.repo,
-      state: "all",
-      per_page: 50,
-    });
+  async listReviews(prNumbers: number[]): Promise<GitHubReview[]> {
     const out: GitHubReview[] = [];
-    for (const p of pulls.slice(0, 30)) {
-      const reviews = await this.kit.pulls.listReviews({
+    for (const number of prNumbers) {
+      const reviews = await this.kit.paginate(this.kit.pulls.listReviews, {
         ...this.repo,
-        pull_number: p.number,
+        pull_number: number,
+        per_page: 100,
       });
-      for (const r of reviews.data) {
+      for (const r of reviews) {
         out.push({
           github_id: r.id,
-          pr_number: p.number,
+          pr_number: number,
           reviewer: r.user
             ? { login: r.user.login, avatar_url: r.user.avatar_url }
             : { login: "unknown", avatar_url: "" },

@@ -77,16 +77,19 @@ export async function runSync(params: {
     });
     const source = getGitHubSource({ project, admin, viewerLogin, token });
 
-    const [repo, issues, pulls, reviews, commits] = await Promise.all([
+    const [repo, issues, pulls, commits, known] = await Promise.all([
       source.getRepo(),
       source.listIssues(),
       source.listPulls(),
-      source.listReviews(),
       source.listCommits(),
+      loadReviewState(admin, projectId),
     ]);
+    // Reviews are read per pull request, so only for those that need it.
+    const reviewTargets = pickReviewTargets(pulls, known);
+    const reviews = await source.listReviews(reviewTargets);
 
     await upsertIssues(admin, projectId, issues);
-    await upsertPulls(admin, projectId, pulls);
+    await upsertPulls(admin, projectId, pulls, known, reviewTargets, reviews);
     await upsertReviews(admin, projectId, reviews);
     await upsertCommits(admin, projectId, commits);
     await rebuildContributionStats(admin, projectId, {
@@ -187,39 +190,153 @@ async function upsertIssues(
   await pruneStale(admin, "issues_cache", projectId, issues.map((i) => i.number));
 }
 
+/** What the cache already knows about each pull request's first review. */
+interface ReviewState {
+  first_review_at: string | null;
+  first_reviewer_login: string | null;
+  first_review_recorded_at: string | null;
+  reviews_checked_for: string | null;
+}
+
+async function loadReviewState(
+  admin: Admin,
+  projectId: string,
+): Promise<Map<number, ReviewState>> {
+  const { data } = await admin
+    .from("pull_requests_cache")
+    .select(
+      "number, first_review_at, first_reviewer_login, first_review_recorded_at, reviews_checked_for",
+    )
+    .eq("project_id", projectId);
+  return new Map(
+    (data ?? []).map((r) => [
+      r.number,
+      {
+        first_review_at: r.first_review_at,
+        first_reviewer_login: r.first_reviewer_login,
+        first_review_recorded_at: r.first_review_recorded_at,
+        reviews_checked_for: r.reviews_checked_for,
+      },
+    ]),
+  );
+}
+
+/** Newest pull requests always read, for the review list and contribution counts. */
+const RECENT_REVIEW_READS = 30;
+/** Extra pull requests read per sync while their first review is still unknown. */
+const EXTRA_REVIEW_READS = 50;
+
+/**
+ * Which pull requests to read reviews for: the newest few, plus any whose
+ * first review isn't known yet and that changed on GitHub since we last
+ * looked (a new review changes a pull request's "updated" time). Open ones
+ * come first. The cap keeps each sync well inside GitHub's rate limit; a big
+ * backlog is worked through over the next syncs.
+ */
+export function pickReviewTargets(
+  pulls: GitHubPull[],
+  known: Map<number, ReviewState>,
+): number[] {
+  const newestFirst = [...pulls].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  const targets = new Set(newestFirst.slice(0, RECENT_REVIEW_READS).map((p) => p.number));
+  const pending = newestFirst
+    .filter((p) => !targets.has(p.number))
+    .filter((p) => {
+      const k = known.get(p.number);
+      if (k?.first_review_at) return false;
+      return (
+        !k?.reviews_checked_for ||
+        new Date(p.updated_at).getTime() > new Date(k.reviews_checked_for).getTime()
+      );
+    })
+    .sort((a, b) => Number(b.state === "open") - Number(a.state === "open"));
+  for (const p of pending.slice(0, EXTRA_REVIEW_READS)) targets.add(p.number);
+  return [...targets];
+}
+
+/**
+ * The first review by someone other than the author: the earliest submitted
+ * review that isn't a pending draft or from a bot.
+ */
+export function firstReview(
+  pull: GitHubPull,
+  reviews: GitHubReview[],
+): { at: string; login: string } | null {
+  const author = pull.author?.login.toLowerCase() ?? null;
+  let best: { at: string; login: string } | null = null;
+  for (const r of reviews) {
+    if (r.pr_number !== pull.number || !r.submitted_at || r.state === "pending") continue;
+    const login = r.reviewer.login;
+    if (login.toLowerCase() === author || login.endsWith("[bot]") || login === "unknown") continue;
+    if (!best || r.submitted_at < best.at) best = { at: r.submitted_at, login };
+  }
+  return best;
+}
+
 async function upsertPulls(
   admin: Admin,
   projectId: string,
   pulls: GitHubPull[],
+  known: Map<number, ReviewState>,
+  reviewTargets: number[],
+  reviews: GitHubReview[],
 ) {
-  const rows = pulls.map((p) => ({
-    project_id: projectId,
-    github_id: p.github_id,
-    number: p.number,
-    title: p.title,
-    body: p.body,
-    state: p.state,
-    draft: p.draft,
-    author_login: p.author?.login ?? null,
-    author_avatar_url: p.author?.avatar_url ?? null,
-    base_ref: p.base_ref,
-    head_ref: p.head_ref,
-    additions: p.additions,
-    deletions: p.deletions,
-    changed_files: p.changed_files,
-    commits_count: p.commits_count,
-    comments_count: p.comments_count,
-    review_decision: p.review_decision,
-    ci_state: p.ci_state,
-    requested_reviewers: toJson(p.requested_reviewers),
-    labels: toJson(p.labels),
-    linked_issue_number: p.linked_issue_number,
-    html_url: p.html_url,
-    github_created_at: p.created_at,
-    github_updated_at: p.updated_at,
-    github_merged_at: p.merged_at,
-    synced_at: new Date().toISOString(),
-  }));
+  const read = new Set(reviewTargets);
+  const now = new Date().toISOString();
+  const rows = pulls.map((p) => {
+    const before = known.get(p.number);
+    let first = {
+      first_review_at: before?.first_review_at ?? null,
+      first_reviewer_login: before?.first_reviewer_login ?? null,
+      first_review_recorded_at: before?.first_review_recorded_at ?? null,
+      reviews_checked_for: before?.reviews_checked_for ?? null,
+    };
+    if (read.has(p.number)) {
+      const found = firstReview(p, reviews);
+      const earlier =
+        found &&
+        (!first.first_review_at ||
+          new Date(found.at).getTime() < new Date(first.first_review_at).getTime());
+      if (earlier) {
+        first = {
+          ...first,
+          first_review_at: found.at,
+          first_reviewer_login: found.login,
+          first_review_recorded_at: now,
+        };
+      }
+      first.reviews_checked_for = p.updated_at;
+    }
+    return {
+      project_id: projectId,
+      github_id: p.github_id,
+      number: p.number,
+      title: p.title,
+      body: p.body,
+      state: p.state,
+      draft: p.draft,
+      author_login: p.author?.login ?? null,
+      author_avatar_url: p.author?.avatar_url ?? null,
+      base_ref: p.base_ref,
+      head_ref: p.head_ref,
+      additions: p.additions,
+      deletions: p.deletions,
+      changed_files: p.changed_files,
+      commits_count: p.commits_count,
+      comments_count: p.comments_count,
+      review_decision: p.review_decision,
+      ci_state: p.ci_state,
+      requested_reviewers: toJson(p.requested_reviewers),
+      labels: toJson(p.labels),
+      linked_issue_number: p.linked_issue_number,
+      html_url: p.html_url,
+      github_created_at: p.created_at,
+      github_updated_at: p.updated_at,
+      github_merged_at: p.merged_at,
+      ...first,
+      synced_at: now,
+    };
+  });
   if (rows.length) {
     await admin
       .from("pull_requests_cache")

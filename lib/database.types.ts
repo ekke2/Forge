@@ -804,6 +804,61 @@ export type Database = {
           },
         ]
       }
+      status_events: {
+        Row: {
+          changed_at: string
+          changed_by: string | null
+          from_status: Database["public"]["Enums"]["workflow_status"] | null
+          id: string
+          issue_number: number | null
+          project_id: string
+          task_id: string | null
+          to_status: Database["public"]["Enums"]["workflow_status"]
+        }
+        Insert: {
+          changed_at?: string
+          changed_by?: string | null
+          from_status?: Database["public"]["Enums"]["workflow_status"] | null
+          id?: string
+          issue_number?: number | null
+          project_id: string
+          task_id?: string | null
+          to_status: Database["public"]["Enums"]["workflow_status"]
+        }
+        Update: {
+          changed_at?: string
+          changed_by?: string | null
+          from_status?: Database["public"]["Enums"]["workflow_status"] | null
+          id?: string
+          issue_number?: number | null
+          project_id?: string
+          task_id?: string | null
+          to_status?: Database["public"]["Enums"]["workflow_status"]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "status_events_changed_by_fkey"
+            columns: ["changed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "status_events_project_id_fkey"
+            columns: ["project_id"]
+            isOneToOne: false
+            referencedRelation: "projects"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "status_events_task_id_fkey"
+            columns: ["task_id"]
+            isOneToOne: false
+            referencedRelation: "app_tasks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       sync_runs: {
         Row: {
           duration_ms: number | null

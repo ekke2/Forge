@@ -14,6 +14,7 @@ import { initials, messageTime } from "@/lib/format";
 import { postMessageAction } from "@/lib/actions/messages";
 import type { MessageView } from "@/lib/data/messages";
 import type { MessageChannel } from "@/lib/constants";
+import { useProject } from "@/components/project/project-context";
 
 interface Target {
   channel?: MessageChannel;
@@ -36,6 +37,7 @@ export function MessageThread({
   compact?: boolean;
 }) {
   const router = useRouter();
+  const canPost = useProject().role !== "viewer";
   const [messages, setMessages] = useState(initialMessages);
   const [draft, setDraft] = useState("");
   const [sending, setSending] = useState(false);
@@ -143,26 +145,32 @@ export function MessageThread({
         <div ref={bottomRef} />
       </div>
 
-      <form onSubmit={send} className="mt-4 flex items-end gap-2 border-t border-border pt-4">
-        <Textarea
-          value={draft}
-          onChange={(e) => setDraft(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(e);
-          }}
-          placeholder="Write a message…  (⌘↵ to send)"
-          rows={compact ? 2 : 3}
-          className="min-h-0 resize-none"
-        />
-        <Button
-          type="submit"
-          size="icon"
-          aria-label="Send message"
-          disabled={sending || !draft.trim()}
-        >
-          <SendHorizontal />
-        </Button>
-      </form>
+      {!canPost ? (
+        <p className="mt-4 border-t border-border pt-4 text-2xs text-muted-foreground">
+          You have view-only access, so you can read messages but not post.
+        </p>
+      ) : (
+        <form onSubmit={send} className="mt-4 flex items-end gap-2 border-t border-border pt-4">
+          <Textarea
+            value={draft}
+            onChange={(e) => setDraft(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) send(e);
+            }}
+            placeholder="Write a message…  (⌘↵ to send)"
+            rows={compact ? 2 : 3}
+            className="min-h-0 resize-none"
+          />
+          <Button
+            type="submit"
+            size="icon"
+            aria-label="Send message"
+            disabled={sending || !draft.trim()}
+          >
+            <SendHorizontal />
+          </Button>
+        </form>
+      )}
     </div>
   );
 }

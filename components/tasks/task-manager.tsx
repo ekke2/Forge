@@ -35,6 +35,7 @@ import {
   deleteTaskAction,
 } from "@/lib/actions/tasks";
 import type { AppTaskView } from "@/lib/data/tasks";
+import { useProject } from "@/components/project/project-context";
 
 interface Member {
   id: string;
@@ -55,6 +56,7 @@ export function TaskManager({
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [open, setOpen] = useState(false);
+  const canEdit = useProject().role !== "viewer";
 
   async function setStatus(id: string, status: WorkflowStatus) {
     const res = await updateTaskAction(projectId, id, { status });
@@ -77,14 +79,16 @@ export function TaskManager({
           Forge tasks in this project
           <DataOrigin origin="forge" />
         </h2>
-        <NewTaskDialog
-          open={open}
-          onOpenChange={setOpen}
-          projectId={projectId}
-          members={members}
-          currentUserId={currentUserId}
-          onCreated={() => startTransition(() => router.refresh())}
-        />
+        {canEdit && (
+          <NewTaskDialog
+            open={open}
+            onOpenChange={setOpen}
+            projectId={projectId}
+            members={members}
+            currentUserId={currentUserId}
+            onCreated={() => startTransition(() => router.refresh())}
+          />
+        )}
       </div>
 
       {tasks.length === 0 ? (
@@ -118,6 +122,7 @@ export function TaskManager({
               <Select
                 value={t.status}
                 onValueChange={(v) => setStatus(t.id, v as WorkflowStatus)}
+                disabled={!canEdit}
               >
                 <SelectTrigger className="h-7 w-[130px] text-xs">
                   <SelectValue>
@@ -132,14 +137,16 @@ export function TaskManager({
                   ))}
                 </SelectContent>
               </Select>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                onClick={() => remove(t.id)}
-                aria-label="Delete task"
-              >
-                <Trash2 className="text-muted-foreground" />
-              </Button>
+              {canEdit && (
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  onClick={() => remove(t.id)}
+                  aria-label="Delete task"
+                >
+                  <Trash2 className="text-muted-foreground" />
+                </Button>
+              )}
             </div>
           ))}
         </div>

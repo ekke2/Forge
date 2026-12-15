@@ -15,7 +15,20 @@ export default async function NewIssuePage({
   params: Promise<{ project: string }>;
 }) {
   const { project: slug } = await params;
-  const { project } = await requireProjectAccess(slug);
+  const { project, role } = await requireProjectAccess(slug);
+  if (role === "viewer") {
+    return (
+      <>
+        <PageHeader title="New issue" />
+        <PageBody className="max-w-2xl">
+          <p className="text-sm text-muted-foreground">
+            You have view-only access to this project, so you can&apos;t create
+            issues. Ask the project owner if you need to.
+          </p>
+        </PageBody>
+      </>
+    );
+  }
 
   const [labels, issues, members] = await Promise.all([
     listLabels(project.id),

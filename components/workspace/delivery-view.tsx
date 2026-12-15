@@ -1,11 +1,12 @@
 import Link from "next/link";
-import { Download } from "lucide-react";
+import { Download, FileText, Printer } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { initials, relativeTime, shortDate } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { RANGE_OPTIONS, type DeliveryData } from "@/lib/data/kpis";
+import { ReportStatusBadge } from "@/components/workspace/team-reports";
 
 function pct(rate: number | null): string {
   return rate === null ? "—" : `${Math.round(rate * 100)}%`;
@@ -69,7 +70,7 @@ export function DeliveryView({ data }: { data: DeliveryData }) {
             label="Teams needing attention"
             value={String(data.teamsAtRisk)}
             tone={data.teamsAtRisk > 0 ? "danger" : undefined}
-            hint="Overdue work, slipping dates or over the limit"
+            hint="Overdue work, slipping dates, over the limit or reported off track"
           />
         )}
       </div>
@@ -99,11 +100,23 @@ export function DeliveryView({ data }: { data: DeliveryData }) {
       {data.teams.length > 0 && (
         <Section
           title="Teams"
-          description="Open a team for its workload and open expectations. Team lead reports come in the next step."
+          description="Open a team for its workload, open expectations and weekly reports. Later dates and sent back count this period."
           exportHref={exportHref("teams")}
         >
           <Table
-            headers={["Team", "Lead", "On time", "Overdue now", "Finished", "Per week", "Typical time", "Load"]}
+            headers={[
+              "Team",
+              "Lead",
+              "On time",
+              "Overdue now",
+              "Finished",
+              "Per week",
+              "Typical time",
+              "Later dates",
+              "Sent back",
+              "Load",
+              "Last report",
+            ]}
             rows={data.teams.map((t) => [
               <span key="n" className="flex flex-wrap items-center gap-1.5">
                 <Link href={`/app/workspace/teams/${t.id}`} className="font-medium text-foreground hover:underline">
@@ -122,11 +135,65 @@ export function DeliveryView({ data }: { data: DeliveryData }) {
               t.totals.done,
               <Spark key="s" values={t.weekly} />,
               days(t.totals.cycleDays),
+              t.extended,
+              t.sentBack,
               <span key="l" className={cn(t.overLimit > 0 && "font-medium text-destructive")}>
                 {t.totals.openNow} open, {t.totals.inProgressNow} in progress
               </span>,
+              t.latestReport ? (
+                <span key="r" className="flex items-center gap-1.5 whitespace-nowrap">
+                  <ReportStatusBadge status={t.latestReport.status} />
+                  <span className="text-xs text-muted-foreground">{shortDate(t.latestReport.periodStart)}</span>
+                </span>
+              ) : (
+                <span key="r" className="text-xs text-muted-foreground">
+                  None
+                </span>
+              ),
             ])}
           />
+        </Section>
+      )}
+
+      {data.teams.length > 0 && (
+        <Section
+          title="Team reports"
+          description="Weekly reports from team leads in this period, newest first. Weeks run Monday to Sunday."
+          exportHref={exportHref("reports")}
+        >
+          {data.reports.length === 0 ? (
+            <p className="py-6 text-center text-sm text-muted-foreground">
+              No reports in this period. Leads send them from their team&apos;s page.
+            </p>
+          ) : (
+            <ul className="divide-y divide-border">
+              {data.reports.slice(0, 20).map((r) => (
+                <li key={r.id} className="py-2.5 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <Link
+                      href={`/app/workspace/teams/${r.teamId}`}
+                      className="font-medium text-foreground hover:underline"
+                    >
+                      {r.teamName}
+                    </Link>
+                    <ReportStatusBadge status={r.status} />
+                    <span className="text-xs text-muted-foreground">
+                      Week of {shortDate(r.periodStart)}
+                      {r.submittedBy ? `, from ${r.submittedBy.name}` : ""}
+                    </span>
+                  </div>
+                  {r.comment && (
+                    <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm text-foreground">{r.comment}</p>
+                  )}
+                  <p className="mt-0.5 text-xs text-muted-foreground">
+                    {r.numbers.done} finished · {r.numbers.metOnTime} of {r.numbers.due} due dates met ·{" "}
+                    {r.numbers.overdueNow} overdue · {r.numbers.extended} given a later date ·{" "}
+                    {r.numbers.sentBackToTeam} sent back
+                  </p>
+                </li>
+              ))}
+            </ul>
+          )}
         </Section>
       )}
 
@@ -205,12 +272,26 @@ export function DeliveryView({ data }: { data: DeliveryData }) {
           {data.completed.length} finished {data.completed.length === 1 ? "item" : "items"} in this period, with how long
           each took. Dates are counted in UTC.
         </span>
-        <Button asChild variant="outline" size="xs">
-          <a href={exportHref("completed")}>
-            <Download />
-            Finished work (CSV)
-          </a>
-        </Button>
+        <span className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" size="xs">
+            <a href={exportHref("completed")}>
+              <Download />
+              Finished work (CSV)
+            </a>
+          </Button>
+          <Button asChild variant="outline" size="xs">
+            <a href={`/app/workspace/delivery/export?w=${data.workspace.id}&range=${range.key}&format=xlsx`}>
+              <FileText />
+              Everything (Excel)
+            </a>
+          </Button>
+          <Button asChild variant="outline" size="xs">
+            <a href={`/print/delivery?w=${data.workspace.id}&range=${range.key}`} target="_blank" rel="noopener">
+              <Printer />
+              PDF report
+            </a>
+          </Button>
+        </span>
       </div>
     </div>
   );

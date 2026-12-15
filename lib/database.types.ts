@@ -1345,6 +1345,70 @@ export type Database = {
           },
         ]
       }
+      team_reports: {
+        Row: {
+          comment: string | null
+          id: string
+          numbers: Json
+          period_end: string
+          period_start: string
+          status: Database["public"]["Enums"]["team_report_status"]
+          submitted_at: string
+          submitted_by: string | null
+          team_id: string
+          updated_at: string
+          workspace_id: string
+        }
+        Insert: {
+          comment?: string | null
+          id?: string
+          numbers?: Json
+          period_end?: string
+          period_start: string
+          status: Database["public"]["Enums"]["team_report_status"]
+          submitted_at?: string
+          submitted_by?: string | null
+          team_id: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Update: {
+          comment?: string | null
+          id?: string
+          numbers?: Json
+          period_end?: string
+          period_start?: string
+          status?: Database["public"]["Enums"]["team_report_status"]
+          submitted_at?: string
+          submitted_by?: string | null
+          team_id?: string
+          updated_at?: string
+          workspace_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_reports_submitted_by_fkey"
+            columns: ["submitted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_reports_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_reports_workspace_id_fkey"
+            columns: ["workspace_id"]
+            isOneToOne: false
+            referencedRelation: "workspaces"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       teams: {
         Row: {
           created_at: string
@@ -1618,6 +1682,7 @@ export type Database = {
       sync_run_status: "running" | "success" | "error"
       sync_state: "idle" | "syncing" | "error"
       team_role: "lead" | "developer"
+      team_report_status: "on_track" | "at_risk" | "off_track"
       sync_trigger: "initial" | "manual" | "scheduled"
       task_priority: "none" | "low" | "medium" | "high" | "urgent"
       workflow_status: "todo" | "in_progress" | "in_review" | "done"
@@ -1763,6 +1828,7 @@ export const Constants = {
       sync_run_status: ["running", "success", "error"],
       sync_state: ["idle", "syncing", "error"],
       team_role: ["lead", "developer"],
+      team_report_status: ["on_track", "at_risk", "off_track"],
       sync_trigger: ["initial", "manual", "scheduled"],
       task_priority: ["none", "low", "medium", "high", "urgent"],
       workflow_status: ["todo", "in_progress", "in_review", "done"],
